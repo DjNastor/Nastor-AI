@@ -1,0 +1,196 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Nastor AI Studio · Lukulu Recordings Heritage Console Theme
+ * Afro House, Afro-Tech & 3-Step Label from Ladysmith, South Africa
+ */
+
+:root {
+  --color-base-dark: #120d0a;
+  --color-rail: #0d0907;
+  --color-canvas-2: #16110e;
+  --color-panel: #1b1511;
+  --color-panel-elevated: #221a15;
+  --color-warm-amber: #e8863c;
+  --color-ochre: #c87a32;
+  --color-earth-red: #8e2b18;
+  --color-oxide-light: #a95f35;
+  --color-muted-gold: #b38b42;
+  --color-vintage-cream: #f4eae0;
+  --color-bone-dim: #c3b5a4;
+  --color-muted: #938574;
+  --color-line: rgba(244, 234, 224, 0.10);
+  --color-line-strong: rgba(244, 234, 224, 0.20);
+  --color-signal: #c9f34a;
+
+  /* Authentic Zulu traditional geometric textile weave in dark earthy tones */
+  --pattern-african-weave: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    rgba(200, 122, 50, 0.045) 0deg 30deg,
+    rgba(142, 43, 24, 0.055) 30deg 60deg,
+    rgba(18, 13, 10, 0) 60deg 120deg,
+    rgba(179, 139, 66, 0.035) 120deg 150deg,
+    rgba(200, 122, 50, 0.045) 150deg 180deg,
+    rgba(18, 13, 10, 0) 180deg 360deg
+  );
+
+  /* Micro-tactile vinyl groove & rough fiber grain */
+  --texture-analog-grain:
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    radial-gradient(circle at 30% 20%, rgba(0, 0, 0, 0.35) 1px, transparent 1px);
+  --texture-grain-size: 4px 4px, 3px 3px;
+
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-base-dark);
+    color: var(--color-vintage-cream);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100%;
+  }
+
+  body {
+    background-image:
+      linear-gradient(180deg, rgba(18, 13, 10, 0.86) 0%, rgba(18, 13, 10, 0.96) 100%),
+      var(--texture-analog-grain),
+      var(--pattern-african-weave);
+    background-size: 100% 100%, var(--texture-grain-size), 44px 44px;
+    background-attachment: fixed;
+    position: relative;
+    letter-spacing: 0.008em;
+  }
+
+  /* Raw analog canvas fiber noise veil */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    opacity: 0.028;
+    pointer-events: none;
+    z-index: 60;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    outline-color: var(--color-warm-amber);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--color-warm-amber);
+    outline-offset: 2px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(200, 122, 50, 0.35) rgba(18, 13, 10, 0.4);
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-surface {
+  background-color: var(--color-panel);
+  border: 1px solid var(--color-line);
+}
+
+.studio-surface-warm {
+  background: linear-gradient(155deg, rgba(35, 25, 19, 0.96) 0%, rgba(22, 16, 12, 0.98) 100%);
+  border: 1px solid rgba(200, 122, 50, 0.22);
+}
+
+.studio-rail {
+  background: linear-gradient(180deg, rgba(16, 11, 8, 0.98) 0%, rgba(12, 9, 7, 0.99) 100%);
+  border-right: 1px solid rgba(200, 122, 50, 0.18);
+}
+
+.studio-header {
+  background: rgba(18, 13, 10, 0.88);
+  border-bottom: 1px solid rgba(200, 122, 50, 0.22);
+  backdrop-filter: blur(12px);
+}
+
+.vinyl-ring-texture {
+  background-image: repeating-radial-gradient(
+    circle at 50% 50%,
+    rgba(244, 234, 224, 0.03) 0px,
+    rgba(244, 234, 224, 0.03) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+/* Range input styled for analog faders & swing control */
+input[type="range"].studio-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: rgba(244, 234, 224, 0.12);
+  height: 4px;
+  border-radius: 999px;
+}
+
+input[type="range"].studio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--color-warm-amber);
+  border: 2px solid var(--color-base-dark);
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+input[type="range"].studio-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--color-warm-amber);
+  border: 2px solid var(--color-base-dark);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

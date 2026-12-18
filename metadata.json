@@ -1,0 +1,6 @@
+{
+  "name": "Nastor AI Studio",
+  "description": "AI-powered Afro House, Afro-Tech, and 3-Step music production studio workspace with Web Audio sequencing, arrangement analysis, and Gemini Copilot.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
