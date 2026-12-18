@@ -37,6 +37,7 @@ export function CommandPalette({
     { label: "Prompts — Production prompt desk", group: "Views", run: () => onNavigate("prompts") },
     { label: "Reference — DNA crate comparison", group: "Views", run: () => onNavigate("reference") },
     { label: "Mastering — Stemz & export pack", group: "Views", run: () => onNavigate("mastering") },
+    { label: "Artist & Platform Connections — artist links and workspaces", group: "Views", run: () => onNavigate("connections") },
     { label: "Open Copilot drawer", group: "Actions", run: onOpenCopilot },
     { label: "Play / stop pattern loop", group: "Actions", run: onTogglePlay },
     ...projects.map((p) => ({
@@ -112,6 +113,7 @@ export function ShortcutsModal({ open, onClose }: { open: boolean; onClose: () =
     { key: "?", desc: "Toggle keyboard shortcuts sheet" },
     { key: "Esc", desc: "Close open drawer or modal" },
     { key: "1 – 5", desc: "Switch Home, Studio, Projects, Library, Copilot" },
+    { key: "6", desc: "Open Artist & Platform Connections" },
   ];
 
   return (
