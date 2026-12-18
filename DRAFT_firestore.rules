@@ -1,0 +1,322 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isBoundedStringArray(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is string);
+    }
+
+    // Entity validators
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'studioRole', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && isOptString(data, 'photoURL', 500)
+        && isOptString(data, 'studioRole', 80)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSoundProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'producerName', 'targetBpmMin', 'targetBpmMax', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'producerName', 'preferredGenres', 'targetBpmMin', 'targetBpmMax',
+          'preferredKeys', 'signatureInstruments', 'mixingNotes', 'avoidanceNotes', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.producerName is string && data.producerName.size() >= 1 && data.producerName.size() <= 100
+        && (!('preferredGenres' in data) || isBoundedStringArray(data.preferredGenres, 8))
+        && data.targetBpmMin is number && data.targetBpmMin >= 60 && data.targetBpmMin <= 200
+        && data.targetBpmMax is number && data.targetBpmMax >= data.targetBpmMin && data.targetBpmMax <= 220
+        && isOptString(data, 'preferredKeys', 200)
+        && isOptString(data, 'signatureInstruments', 500)
+        && isOptString(data, 'mixingNotes', 1200)
+        && isOptString(data, 'avoidanceNotes', 600)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'catalog', 'genre', 'bpm', 'musicalKey', 'length',
+          'durationSec', 'goal', 'sourceName', 'sourceType', 'headroomDb',
+          'dynamicsLu', 'phaseValue', 'rightsConfirmed', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'catalog', 'genre', 'bpm', 'musicalKey', 'length',
+          'durationSec', 'goal', 'sourceName', 'sourceType', 'headroomDb',
+          'dynamicsLu', 'phaseValue', 'rightsConfirmed', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.catalog is string && data.catalog.size() <= 100
+        && data.genre in ['Afro House', 'Afro-Tech', '3-Step']
+        && data.bpm is number && data.bpm >= 60 && data.bpm <= 220
+        && data.musicalKey is string && data.musicalKey.size() <= 40
+        && data.length is string && data.length.size() <= 16
+        && data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 7200
+        && data.goal is string && data.goal.size() <= 120
+        && data.sourceName is string && data.sourceName.size() <= 200
+        && data.sourceType in ['MP3', 'WAV', 'FLP', 'STEMS']
+        && data.headroomDb is number && data.headroomDb >= -96 && data.headroomDb <= 12
+        && data.dynamicsLu is number && data.dynamicsLu >= 0 && data.dynamicsLu <= 40
+        && data.phaseValue is number && data.phaseValue >= -1 && data.phaseValue <= 1
+        && data.rightsConfirmed is bool
+        && isOptString(data, 'notes', 1500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCalendarEvent(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'eventType', 'date', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'eventType', 'date', 'time', 'projectId',
+          'projectTitle', 'notes', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.eventType in ['Session', 'Mix', 'Master', 'Release', 'Collab', 'Task']
+        && data.date is string && data.date.size() >= 4 && data.date.size() <= 20
+        && isOptString(data, 'time', 20)
+        && isOptString(data, 'projectId', 128)
+        && isOptString(data, 'projectTitle', 140)
+        && isOptString(data, 'notes', 800)
+        && data.status in ['Planned', 'In Progress', 'Done']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPreset(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'category', 'targetPlugin', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'category', 'targetPlugin', 'genre', 'musicalKey',
+          'bpm', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && data.category in ['Synth', 'Drums', 'Mix Chain', 'Mastering', 'Template', 'Effect']
+        && data.targetPlugin is string && data.targetPlugin.size() <= 120
+        && isOptString(data, 'genre', 60)
+        && isOptString(data, 'musicalKey', 40)
+        && (!('bpm' in data) || (data.bpm is number && data.bpm >= 40 && data.bpm <= 240))
+        && isOptString(data, 'notes', 1000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCoverPrompt(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'format', 'promptText', 'createdAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'format', 'genre', 'mood', 'palette',
+          'aspectRatio', 'promptText', 'projectTitle', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.format is string && data.format.size() <= 60
+        && isOptString(data, 'genre', 60)
+        && isOptString(data, 'mood', 120)
+        && isOptString(data, 'palette', 120)
+        && isOptString(data, 'aspectRatio', 20)
+        && data.promptText is string && data.promptText.size() >= 1 && data.promptText.size() <= 2000
+        && isOptString(data, 'projectTitle', 140)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLyricDraft(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'language', 'createdAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'language', 'mood', 'hooks', 'verse',
+          'chant', 'deliveryNotes', 'vocalChain', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.language is string && data.language.size() <= 80
+        && isOptString(data, 'mood', 120)
+        && (!('hooks' in data) || isBoundedStringArray(data.hooks, 12))
+        && (!('verse' in data) || isBoundedStringArray(data.verse, 24))
+        && isOptString(data, 'chant', 600)
+        && isOptString(data, 'deliveryNotes', 600)
+        && isOptString(data, 'vocalChain', 600)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPromptRecipe(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'category', 'prompt', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'category', 'prompt', 'breakdown', 'createdAt'])
+        && data.ownerId is string && data.ownerId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.category is string && data.category.size() <= 60
+        && data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 2000
+        && (!('breakdown' in data) || isBoundedStringArray(data.breakdown, 12))
+        && data.createdAt is timestamp;
+    }
+
+    // 1. Owner-only PII profile
+    match /users/{userId}/private/profile {
+      allow get: if isOwner(userId);
+      allow create: if isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'studioRole', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+      allow delete: if isVerifiedOwner(userId);
+    }
+
+    // 2. Owner-only Personal Sound Profile
+    match /users/{userId}/soundProfile/current {
+      allow get: if isOwner(userId);
+      allow create: if isVerifiedOwner(userId)
+        && isValidSoundProfile(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidSoundProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'producerName', 'preferredGenres', 'targetBpmMin', 'targetBpmMax',
+          'preferredKeys', 'signatureInstruments', 'mixingNotes', 'avoidanceNotes', 'updatedAt'
+        ])
+        && incoming().updatedAt == request.time;
+      allow delete: if isVerifiedOwner(userId);
+    }
+
+    // 3. Projects
+    match /users/{userId}/projects/{projectId} {
+      allow get: if isValidId(projectId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(projectId)
+        && isVerifiedOwner(userId)
+        && isValidProject(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(projectId)
+        && isVerifiedOwner(userId)
+        && isValidProject(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'catalog', 'genre', 'bpm', 'musicalKey', 'length',
+          'durationSec', 'goal', 'sourceName', 'sourceType', 'headroomDb',
+          'dynamicsLu', 'phaseValue', 'rightsConfirmed', 'notes', 'updatedAt'
+        ])
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(projectId) && isVerifiedOwner(userId);
+    }
+
+    // 4. Production Calendar Events (terminal Done state locked)
+    match /users/{userId}/calendarEvents/{eventId} {
+      allow get: if isValidId(eventId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(eventId)
+        && isVerifiedOwner(userId)
+        && isValidCalendarEvent(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(eventId)
+        && isVerifiedOwner(userId)
+        && isValidCalendarEvent(incoming(), userId)
+        && existing().status != 'Done'
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'eventType', 'date', 'time', 'projectId', 'projectTitle', 'notes', 'status', 'updatedAt'
+        ])
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(eventId) && isVerifiedOwner(userId);
+    }
+
+    // 5. Preset Manager
+    match /users/{userId}/presets/{presetId} {
+      allow get: if isValidId(presetId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(presetId)
+        && isVerifiedOwner(userId)
+        && isValidPreset(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(presetId)
+        && isVerifiedOwner(userId)
+        && isValidPreset(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'category', 'targetPlugin', 'genre', 'musicalKey', 'bpm', 'notes', 'updatedAt'
+        ])
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(presetId) && isVerifiedOwner(userId);
+    }
+
+    // 6. Cover Art Prompts
+    match /users/{userId}/coverPrompts/{promptId} {
+      allow get: if isValidId(promptId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(promptId)
+        && isVerifiedOwner(userId)
+        && isValidCoverPrompt(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(promptId) && isVerifiedOwner(userId);
+    }
+
+    // 7. Lyrics Drafts
+    match /users/{userId}/lyricsDrafts/{draftId} {
+      allow get: if isValidId(draftId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(draftId)
+        && isVerifiedOwner(userId)
+        && isValidLyricDraft(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(draftId) && isVerifiedOwner(userId);
+    }
+
+    // 8. Prompt Recipes
+    match /users/{userId}/promptRecipes/{recipeId} {
+      allow get: if isValidId(recipeId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(recipeId)
+        && isVerifiedOwner(userId)
+        && isValidPromptRecipe(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(recipeId) && isVerifiedOwner(userId);
+    }
+  }
+}

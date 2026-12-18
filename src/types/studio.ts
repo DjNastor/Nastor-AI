@@ -2,12 +2,19 @@ export type NavView =
   | "home"
   | "studio"
   | "projects"
+  | "flbridge"
   | "library"
+  | "presets"
   | "assistant"
   | "lyrics"
   | "prompts"
+  | "coverart"
+  | "calendar"
   | "reference"
-  | "mastering";
+  | "mastering"
+  | "plugins"
+  | "integrations"
+  | "settings";
 
 export type ChannelId = "kick" | "shaker" | "logdrum" | "vocal";
 
@@ -17,8 +24,8 @@ export interface PatternChannel {
   device: string;
   muted: boolean;
   solo: boolean;
-  gain: number; // 0..1
-  stepsA: number[]; // 16 velocities (0 = off, 0.25..1 = velocity)
+  gain: number;
+  stepsA: number[];
   stepsB: number[];
 }
 
@@ -58,6 +65,7 @@ export interface StudioProject {
   waveform: number[];
   sections: TrackSection[];
   rightsConfirmed: boolean;
+  notes?: string;
   updatedAt: string;
   audioObjectUrl?: string;
 }
@@ -66,8 +74,8 @@ export interface StemFader {
   id: string;
   label: string;
   role: string;
-  gain: number; // 0..1
-  pan: number; // -1..1
+  gain: number;
+  pan: number;
   muted: boolean;
   solo: boolean;
 }
@@ -138,4 +146,98 @@ export interface HandoffCheckItem {
   label: string;
   category: "Session audit" | "Stemz ready" | "Mastering";
   done: boolean;
+}
+
+export interface CalendarEvent {
+  id: string;
+  title: string;
+  eventType: "Session" | "Mix" | "Master" | "Release" | "Collab" | "Task";
+  date: string;
+  time?: string;
+  projectId?: string;
+  projectTitle?: string;
+  notes?: string;
+  status: "Planned" | "In Progress" | "Done";
+}
+
+export interface ChannelRoutingEntry {
+  id: ChannelId;
+  name: string;
+  device: string;
+  muted: boolean;
+  solo: boolean;
+  gain: number;
+  mixerTrack: number;
+  sendBus: "NONE" | "DRUM BUS" | "REVERB" | "DELAY" | "PARALLEL";
+}
+
+export interface VstPluginSlot {
+  id: string;
+  name: string;
+  type: "EQ" | "Comp" | "Sat" | "Stereo" | "Delay" | "Limiter" | "Synth" | "FX";
+  active: boolean;
+  preset?: string;
+  paramLabel: string;
+  paramValue: number;
+  unit: string;
+}
+
+export interface PresetItem {
+  id: string;
+  name: string;
+  category: "Synth" | "Drums" | "Mix Chain" | "Mastering" | "Template" | "Effect";
+  targetPlugin: string;
+  genre?: string;
+  musicalKey?: string;
+  bpm?: number;
+  swing?: number;
+  notes?: string;
+  channelRouting?: ChannelRoutingEntry[];
+  vstConfig?: VstPluginSlot[];
+}
+
+export interface AlbumItem {
+  id: string;
+  title: string;
+  catalog: string;
+  format: "Album" | "EP" | "Single";
+  releaseDate: string;
+  status: "Concept" | "Recording" | "Mixing" | "Mastering" | "Released";
+  trackIds: string[];
+  notes?: string;
+  createdAt: string;
+}
+
+export interface CoverPrompt {
+  id: string;
+  title: string;
+  format: string;
+  genre?: string;
+  mood?: string;
+  palette?: string;
+  aspectRatio?: string;
+  promptText: string;
+  projectTitle?: string;
+  createdAt: string;
+}
+
+export interface SoundProfile {
+  producerName: string;
+  preferredGenres: string[];
+  targetBpmMin: number;
+  targetBpmMax: number;
+  preferredKeys: string;
+  signatureInstruments: string;
+  mixingNotes: string;
+  avoidanceNotes: string;
+}
+
+export interface DecisionScoreResult {
+  releaseReadyProb: number;
+  releaseReadyConfidence: number;
+  recommendedLane: string;
+  laneConfidence: number;
+  qualityScore: number;
+  qualityMax: number;
+  qualityLabel: string;
 }

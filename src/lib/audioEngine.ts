@@ -252,6 +252,143 @@ class NastorAudioEngine {
     const rendered = await offline.startRendering();
     return encodeAudioBufferToWav(rendered);
   }
+  public playNote(midiNote: number, velocity = 0.75, durationSec = 0.35) {
+    this.ensureContext();
+    if (!this.ctx || !this.masterGain) return;
+    const freq = 440 * Math.pow(2, (midiNote - 69) / 12);
+    const now = this.ctx.currentTime + 0.005;
+    const osc = this.ctx.createOscillator();
+    const sub = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+    osc.type = "triangle";
+    sub.type = "sine";
+    osc.frequency.setValueAtTime(freq, now);
+    sub.frequency.setValueAtTime(freq * 0.5, now);
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(Math.min(4800, freq * 4.2), now);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(240, freq * 1.4), now + durationSec);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.28 * velocity, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+    osc.connect(filter);
+    sub.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    sub.start(now);
+    osc.stop(now + durationSec + 0.02);
+    sub.stop(now + durationSec + 0.02);
+  }
+
+  public playChord(midiNotes: number[], velocity = 0.55, durationSec = 0.85) {
+    for (const note of midiNotes) {
+      this.playNote(note, velocity / Math.max(1, midiNotes.length * 0.45), durationSec);
+    }
+  }
+}
+
+/* ============================================================================
+ * Standard MIDI File (Format 0) Binary Exporter
+ * ============================================================================ */
+function writeVarLen(val: number): number[] {
+  let buffer = val & 0x7f;
+  const out: number[] = [];
+  while ((val >>= 7)) {
+    buffer <<= 8;
+    buffer |= (val & 0x7f) | 0x80;
+  }
+  while (true) {
+    out.push(buffer & 0xff);
+    if (buffer & 0x80) buffer >>= 8;
+    else break;
+  }
+  return out;
+}
+
+function buildMidiBlob(
+  bpm: number,
+  events: Array<{ tick: number; status: number; data1: number; data2: number }>
+): Blob {
+  const ppq = 480;
+  const mpqn = Math.round(60_000_000 / Math.max(60, Math.min(200, bpm)));
+
+  const sorted = [...events].sort((a, b) => a.tick - b.tick || a.status - b.status);
+  const trackBytes: number[] = [];
+
+  // Set tempo meta event at tick 0
+  trackBytes.push(0x00, 0xff, 0x51, 0x03, (mpqn >> 16) & 0xff, (mpqn >> 8) & 0xff, mpqn & 0xff);
+
+  let lastTick = 0;
+  for (const ev of sorted) {
+    const delta = Math.max(0, ev.tick - lastTick);
+    lastTick = ev.tick;
+    trackBytes.push(...writeVarLen(delta), ev.status, ev.data1 & 0x7f, ev.data2 & 0x7f);
+  }
+  // End of track
+  trackBytes.push(0x00, 0xff, 0x2f, 0x00);
+
+  const header = [
+    0x4d, 0x54, 0x68, 0x64, // MThd
+    0x00, 0x00, 0x00, 0x06, // length 6
+    0x00, 0x00,             // format 0
+    0x00, 0x01,             // 1 track
+    (ppq >> 8) & 0xff, ppq & 0xff,
+  ];
+  const len = trackBytes.length;
+  const trkHeader = [
+    0x4d, 0x54, 0x72, 0x6b, // MTrk
+    (len >> 24) & 0xff, (len >> 16) & 0xff, (len >> 8) & 0xff, len & 0xff,
+  ];
+
+  return new Blob([new Uint8Array([...header, ...trkHeader, ...trackBytes])], {
+    type: "audio/midi",
+  });
+}
+
+export function exportPatternToMidiBlob(
+  bpm: number,
+  channels: PatternChannel[],
+  activeSlot: "A" | "B"
+): Blob {
+  const noteMap: Record<ChannelId, number> = {
+    kick: 36,    // C1 Kick
+    shaker: 42,  // F#1 Closed Hat / Shaker
+    logdrum: 38, // D1 Snare / Log Drum
+    vocal: 60,   // C3 Vocal Chop
+  };
+  const stepTicks = 120; // 16th note at 480 PPQ
+  const events: Array<{ tick: number; status: number; data1: number; data2: number }> = [];
+
+  for (const ch of channels) {
+    const steps = activeSlot === "A" ? ch.stepsA : ch.stepsB;
+    const midiNote = noteMap[ch.id] ?? 36;
+    const channelByte = ch.id === "logdrum" || ch.id === "vocal" ? 0 : 9; // GM drum ch 10 for perc
+    steps.forEach((vel, idx) => {
+      if (vel <= 0) return;
+      const tick = idx * stepTicks;
+      const vByte = Math.max(20, Math.min(127, Math.round(vel * ch.gain * 127)));
+      events.push({ tick, status: 0x90 | channelByte, data1: midiNote, data2: vByte });
+      events.push({ tick: tick + Math.round(stepTicks * 0.8), status: 0x80 | channelByte, data1: midiNote, data2: 0 });
+    });
+  }
+  return buildMidiBlob(bpm, events);
+}
+
+export function exportNotesToMidiBlob(
+  bpm: number,
+  notes: Array<{ midi: number; step: number; lengthSteps?: number; velocity: number }>
+): Blob {
+  const stepTicks = 120;
+  const events: Array<{ tick: number; status: number; data1: number; data2: number }> = [];
+  for (const n of notes) {
+    const start = n.step * stepTicks;
+    const end = start + Math.max(1, n.lengthSteps ?? 1) * stepTicks - 10;
+    const vel = Math.max(20, Math.min(127, Math.round(n.velocity * 127)));
+    events.push({ tick: start, status: 0x90, data1: n.midi, data2: vel });
+    events.push({ tick: end, status: 0x80, data1: n.midi, data2: 0 });
+  }
+  return buildMidiBlob(bpm, events);
 }
 
 function encodeAudioBufferToWav(buffer: AudioBuffer): Blob {

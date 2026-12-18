@@ -1,21 +1,17 @@
 export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-3 shrink-0">
-      <svg
-        width="34"
-        height="34"
-        viewBox="0 0 64 64"
-        fill="none"
+      <div
         aria-hidden="true"
-        className="shrink-0 rounded-lg border border-[#e8863c]/35 bg-[#120d0a]"
+        className="w-8 h-8 bg-black border border-[#ff6b2b] flex items-center justify-center gap-[3px] shrink-0"
       >
-        <rect x="13" y="20" width="6" height="24" rx="3" fill="#e8863c" />
-        <rect x="24" y="12" width="6" height="40" rx="3" fill="#e8863c" />
-        <rect x="35" y="24" width="6" height="16" rx="3" fill="#8e2b18" />
-        <rect x="46" y="15" width="6" height="34" rx="3" fill="#c9f34a" />
-      </svg>
+        <span className="w-[3px] h-3 bg-[#ff6b2b]" />
+        <span className="w-[3px] h-5 bg-[#ff6b2b]" />
+        <span className="w-[3px] h-2.5 bg-[#ff6b2b]" />
+        <span className="w-[3px] h-4 bg-[#d4ff32]" />
+      </div>
       {!compact && (
-        <span className="font-display text-[17px] font-semibold tracking-tight text-[#f4eae0] whitespace-nowrap">
+        <span className="font-display text-[17px] font-extrabold tracking-tight text-[#f0ece1] uppercase whitespace-nowrap">
           Nastor AI Studio
         </span>
       )}

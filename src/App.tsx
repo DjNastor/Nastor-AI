@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { User } from "firebase/auth";
 import {
   Home,
   SlidersHorizontal,
@@ -19,16 +20,29 @@ import {
   Activity,
   Download,
   Keyboard,
+  Cable,
+  Sliders,
+  Palette,
+  CalendarDays,
+  Cpu,
+  Plug,
+  Settings,
+  AlertTriangle,
 } from "lucide-react";
 import {
+  AlbumItem,
   AuditResult,
+  CalendarEvent,
   CopilotMessage,
+  CoverPrompt,
   HandoffCheckItem,
   LyricDraft,
   NavView,
   PatternChannel,
+  PresetItem,
   PromptRecipe,
   QueueJob,
+  SoundProfile,
   StemFader,
   StudioProject,
 } from "./types/studio";
@@ -45,9 +59,34 @@ import {
   computePatternStats,
 } from "./data/studioData";
 import { audioEngine } from "./lib/audioEngine";
+import {
+  getAccessToken,
+  googleSignIn,
+  initAuth,
+  logout,
+  testConnection,
+} from "./lib/firebase";
+import {
+  deleteCalendarEventFromCloud,
+  deleteProjectFromCloud,
+  deleteSoundProfile,
+  fetchSoundProfile,
+  listCalendarEventsFromCloud,
+  listPresetsFromCloud,
+  listProjectsFromCloud,
+  saveCalendarEventToCloud,
+  saveCoverPromptToCloud,
+  saveLyricDraftToCloud,
+  savePresetToCloud,
+  saveProjectToCloud,
+  savePromptRecipeToCloud,
+  saveSoundProfile,
+  syncUserProfile,
+} from "./lib/firestoreSync";
 import { BrandMark } from "./components/BrandMark";
 import { WaveformConsole } from "./components/WaveformConsole";
 import { PatternDesk } from "./components/PatternDesk";
+import { PianoRoll } from "./components/PianoRoll";
 import { CopilotPanel } from "./components/CopilotDrawer";
 import { LibraryView, ProjectsView } from "./components/ProjectsAndLibrary";
 import {
@@ -56,9 +95,65 @@ import {
   PromptsView,
   ReferenceView,
 } from "./components/CreativeToolsViews";
+import { ConfirmRequest, IntegrationsView } from "./components/IntegrationsView";
+import {
+  CalendarView,
+  CoverArtView,
+  FLBridgeView,
+  PluginLabView,
+  PresetsView,
+  SettingsView,
+} from "./components/StudioModules";
 import { CommandPalette, ShortcutsModal } from "./components/Modals";
+import { PresetLibraryModal } from "./components/PresetLibraryModal";
+import { AuthGate } from "./components/AuthGate";
+import { ConfirmModal } from "./components/ConfirmModal";
 
 const STORAGE_KEY = "nastor_ai_studio_v1";
+
+const DEFAULT_SOUND_PROFILE: SoundProfile = {
+  producerName: "DJ Nastor",
+  preferredGenres: ["Afro House", "Afro-Tech", "3-Step"],
+  targetBpmMin: 114,
+  targetBpmMax: 124,
+  preferredKeys: "A minor, D minor, F# minor, G minor",
+  signatureInstruments: "Organic shakers, tuned log drums, warm rimshots, Rhodes stabs, isiZulu vocal chants",
+  mixingNotes: "Preserve 65–82% negative space, keep sub below 120 Hz mono, leave -6 dB premaster headroom.",
+  avoidanceNotes: "Avoid EDM supersaw drops, busy snare rolls, excessive chord changes, over-compressed master buses.",
+};
+
+const DEFAULT_PRESETS: PresetItem[] = [
+  {
+    id: "pre-1",
+    name: "Lukulu Kick Anchor",
+    category: "Drums",
+    targetPlugin: "FL Studio Parametric EQ 2",
+    genre: "Afro House",
+    musicalKey: "A minor",
+    bpm: 120,
+    notes: "HPF 30 Hz gentle slope, tight 52 Hz body bump, slight dip around 240 Hz for log drum room.",
+  },
+  {
+    id: "pre-2",
+    name: "3-Step Shaker Air",
+    category: "Mix Chain",
+    targetPlugin: "Fruity Compressor + Stereo Shaper",
+    genre: "3-Step",
+    musicalKey: "Any",
+    bpm: 116,
+    notes: "HPF 480 Hz, soft 2:1 glue, widen high band above 3.5 kHz to frame dry vocal chops.",
+  },
+  {
+    id: "pre-3",
+    name: "Premaster Headroom Bus",
+    category: "Mastering",
+    targetPlugin: "Fruity Limiter (True Peak Guard)",
+    genre: "Afro-Tech",
+    musicalKey: "Any",
+    bpm: 122,
+    notes: "Bypass maximizer during mixdown; target -6.0 dBFS peak and 9–12 LU dynamics for mastering handoff.",
+  },
+];
 
 function loadStored<T>(key: string, fallback: T): T {
   try {
@@ -79,11 +174,27 @@ function saveStored<T>(key: string, value: T) {
 }
 
 export default function App() {
+  // Auth & Workspace session (access token kept in memory ONLY)
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [authSigningIn, setAuthSigningIn] = useState(false);
+  const [offlineMode, setOfflineMode] = useState<boolean>(() =>
+    loadStored("offlineMode", false)
+  );
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
+
+  // Confirm dialog state
+  const [confirmState, setConfirmState] = useState<ConfirmRequest | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
   const [view, setView] = useState<NavView>("home");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [copilotOpen, setCopilotOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [presetModalOpen, setPresetModalOpen] = useState(false);
 
   const [projects, setProjects] = useState<StudioProject[]>(() =>
     loadStored("projects", DEFAULT_PROJECTS)
@@ -120,6 +231,22 @@ export default function App() {
   const [promptRecipes, setPromptRecipes] = useState<PromptRecipe[]>(() =>
     loadStored("promptRecipes", PROMPT_RECIPES)
   );
+  const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>(() =>
+    loadStored("calendarEvents", [])
+  );
+  const [albums, setAlbums] = useState<AlbumItem[]>(() =>
+    loadStored("albums", [])
+  );
+  const [presets, setPresets] = useState<PresetItem[]>(() =>
+    loadStored("presets", DEFAULT_PRESETS)
+  );
+  const [coverPrompts, setCoverPrompts] = useState<CoverPrompt[]>(() =>
+    loadStored("coverPrompts", [])
+  );
+  const [soundProfile, setSoundProfile] = useState<SoundProfile>(() =>
+    loadStored("soundProfile", DEFAULT_SOUND_PROFILE)
+  );
+
   const [messages, setMessages] = useState<CopilotMessage[]>(() =>
     loadStored("messages", [])
   );
@@ -133,11 +260,117 @@ export default function App() {
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? projects[0];
   const patternStats = computePatternStats(channels, bpm, swing);
 
-  // Refs for live sequencer tick
   const seqStateRef = useRef({ bpm, swing, channels, activeSlot });
   useEffect(() => {
     seqStateRef.current = { bpm, swing, channels, activeSlot };
   }, [bpm, swing, channels, activeSlot]);
+
+  // Firestore connection check + auth listener
+  const hydrateFromCloud = async (user: User) => {
+    try {
+      await syncUserProfile(user);
+      const [cloudProfile, cloudProjects, cloudEvents, cloudPresets] = await Promise.all([
+        fetchSoundProfile(user.uid),
+        listProjectsFromCloud(user.uid),
+        listCalendarEventsFromCloud(user.uid),
+        listPresetsFromCloud(user.uid),
+      ]);
+      if (cloudProfile) setSoundProfile(cloudProfile);
+      if (cloudProjects.length > 0) {
+        setProjects((prev) => {
+          const map = new Map(prev.map((p) => [p.id, p]));
+          for (const cp of cloudProjects) {
+            if (!cp.id) continue;
+            const existing = map.get(cp.id) ?? DEFAULT_PROJECTS[0];
+            map.set(cp.id, {
+              ...existing,
+              ...cp,
+              id: cp.id,
+              updatedAt: "Synced",
+              waveform: existing.waveform,
+              sections: existing.sections,
+            } as StudioProject);
+          }
+          return Array.from(map.values());
+        });
+      }
+      if (cloudEvents.length > 0) {
+        setCalendarEvents((prev) => {
+          const map = new Map(prev.map((e) => [e.id, e]));
+          for (const ev of cloudEvents) map.set(ev.id, ev);
+          return Array.from(map.values());
+        });
+      }
+      if (cloudPresets.length > 0) {
+        setPresets((prev) => {
+          const map = new Map(prev.map((p) => [p.id, p]));
+          for (const pr of cloudPresets) map.set(pr.id, pr);
+          return Array.from(map.values());
+        });
+      }
+      setSyncNotice(null);
+    } catch (err) {
+      setSyncNotice(
+        err instanceof Error
+          ? "Cloud sync hit a permissions or network issue. Local changes are still saved."
+          : "Cloud sync unavailable."
+      );
+    }
+  };
+
+  useEffect(() => {
+    testConnection();
+    const unsub = initAuth(
+      (user, token) => {
+        setAuthUser(user);
+        setAccessToken(token ?? getAccessToken());
+        setAuthChecking(false);
+        setOfflineMode(false);
+        hydrateFromCloud(user);
+      },
+      () => {
+        setAuthUser(null);
+        setAccessToken(null);
+        setAuthChecking(false);
+      }
+    );
+    return () => unsub();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleGoogleSignIn = async () => {
+    setAuthSigningIn(true);
+    setAuthNotice(null);
+    try {
+      const { user, accessToken: token } = await googleSignIn();
+      setAuthUser(user);
+      setAccessToken(token);
+      setOfflineMode(false);
+      saveStored("offlineMode", false);
+      await hydrateFromCloud(user);
+    } catch (err) {
+      setAuthNotice(
+        err instanceof Error ? err.message : "Could not complete Google Sign-In."
+      );
+    } finally {
+      setAuthSigningIn(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    setAuthUser(null);
+    setAccessToken(null);
+    setOfflineMode(false);
+    saveStored("offlineMode", false);
+  };
+
+  const runCloudOp = (promise: Promise<void>) => {
+    if (!authUser) return;
+    promise.catch(() => {
+      setSyncNotice("Some changes could not sync to Firestore right now. They are saved locally.");
+    });
+  };
 
   // Persist workspace locally
   useEffect(() => {
@@ -153,9 +386,13 @@ export default function App() {
   useEffect(() => saveStored("checklist", checklist), [checklist]);
   useEffect(() => saveStored("lyricsDrafts", lyricsDrafts), [lyricsDrafts]);
   useEffect(() => saveStored("promptRecipes", promptRecipes), [promptRecipes]);
+  useEffect(() => saveStored("calendarEvents", calendarEvents), [calendarEvents]);
+  useEffect(() => saveStored("albums", albums), [albums]);
+  useEffect(() => saveStored("presets", presets), [presets]);
+  useEffect(() => saveStored("coverPrompts", coverPrompts), [coverPrompts]);
+  useEffect(() => saveStored("soundProfile", soundProfile), [soundProfile]);
   useEffect(() => saveStored("messages", messages), [messages]);
 
-  // Advance track playhead while playing
   useEffect(() => {
     if (!isPlaying) return;
     const id = window.setInterval(() => {
@@ -164,8 +401,17 @@ export default function App() {
     return () => window.clearInterval(id);
   }, [isPlaying]);
 
-  // Cleanup audio on unmount
   useEffect(() => {
+    try {
+      const savedTheme = localStorage.getItem("nastor_studio_theme") || "heritage";
+      if (savedTheme === "midnight" || savedTheme === "neon") {
+        document.documentElement.dataset.theme = savedTheme;
+      } else {
+        delete document.documentElement.dataset.theme;
+      }
+    } catch {
+      // ignore
+    }
     return () => {
       audioEngine.stopSequencer();
     };
@@ -181,7 +427,6 @@ export default function App() {
     }
   };
 
-  // Global keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
@@ -194,6 +439,7 @@ export default function App() {
       if (e.key === "Escape") {
         setPaletteOpen(false);
         setShortcutsOpen(false);
+        setPresetModalOpen(false);
         setCopilotOpen(false);
         setMobileNavOpen(false);
         return;
@@ -215,6 +461,82 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
+  const buildBackupJson = () => {
+    const cleanProjects = projects.map(({ audioObjectUrl: _, ...rest }) => rest);
+    let flFolder = "D:\\Image-Line\\FL Studio";
+    let sampleFolder = "G:\\AFRO HOUSE SAMPLE PACK";
+    try {
+      flFolder = localStorage.getItem("nastor_fl_folder_note") || flFolder;
+      sampleFolder = localStorage.getItem("nastor_sample_folder_note") || sampleFolder;
+    } catch {
+      // ignore
+    }
+    return JSON.stringify(
+      {
+        app: "Nastor AI Studio",
+        exportedAt: new Date().toISOString(),
+        soundProfile,
+        localFolders: { flStudio: flFolder, samplePack: sampleFolder },
+        projects: cleanProjects,
+        calendarEvents,
+        albums,
+        presets,
+        coverPrompts,
+        lyricsDrafts,
+        promptRecipes,
+        checklist,
+      },
+      null,
+      2
+    );
+  };
+
+  const restoreBackupJson = (jsonText: string) => {
+    try {
+      const parsed = JSON.parse(jsonText) as Record<string, unknown>;
+      if (parsed.localFolders && typeof parsed.localFolders === "object") {
+        const folders = parsed.localFolders as { flStudio?: string; samplePack?: string };
+        try {
+          if (typeof folders.flStudio === "string") {
+            localStorage.setItem("nastor_fl_folder_note", folders.flStudio);
+          }
+          if (typeof folders.samplePack === "string") {
+            localStorage.setItem("nastor_sample_folder_note", folders.samplePack);
+          }
+        } catch {
+          // ignore
+        }
+      }
+      if (Array.isArray(parsed.projects) && parsed.projects.length > 0) {
+        setProjects(parsed.projects as StudioProject[]);
+      }
+      if (Array.isArray(parsed.calendarEvents)) {
+        setCalendarEvents(parsed.calendarEvents as CalendarEvent[]);
+      }
+      if (Array.isArray(parsed.albums)) {
+        setAlbums(parsed.albums as AlbumItem[]);
+      }
+      if (Array.isArray(parsed.presets)) {
+        setPresets(parsed.presets as PresetItem[]);
+      }
+      if (Array.isArray(parsed.coverPrompts)) {
+        setCoverPrompts(parsed.coverPrompts as CoverPrompt[]);
+      }
+      if (Array.isArray(parsed.lyricsDrafts)) {
+        setLyricsDrafts(parsed.lyricsDrafts as LyricDraft[]);
+      }
+      if (Array.isArray(parsed.promptRecipes)) {
+        setPromptRecipes(parsed.promptRecipes as PromptRecipe[]);
+      }
+      if (parsed.soundProfile && typeof parsed.soundProfile === "object") {
+        setSoundProfile(parsed.soundProfile as SoundProfile);
+      }
+      setSyncNotice(null);
+    } catch {
+      setSyncNotice("Could not parse backup JSON file.");
+    }
+  };
+
   const handleApplyPreset = (preset: "Afro House" | "Afro-Tech" | "3-Step") => {
     const config = PATTERN_PRESETS[preset];
     setActivePreset(preset);
@@ -227,6 +549,60 @@ export default function App() {
         stepsB: [...c.stepsB],
       }))
     );
+  };
+
+  const handleLoadPresetConfig = (preset: PresetItem) => {
+    if (typeof preset.bpm === "number" && preset.bpm >= 60 && preset.bpm <= 220) {
+      setBpm(preset.bpm);
+    }
+    if (typeof preset.swing === "number" && preset.swing >= 0 && preset.swing <= 65) {
+      setSwing(preset.swing);
+    }
+    if (preset.channelRouting && preset.channelRouting.length > 0) {
+      setChannels((prev) =>
+        prev.map((ch) => {
+          const match = preset.channelRouting?.find((r) => r.id === ch.id);
+          if (!match) return ch;
+          return {
+            ...ch,
+            device: match.device || ch.device,
+            muted: match.muted,
+            solo: match.solo,
+            gain: typeof match.gain === "number" ? match.gain : ch.gain,
+          };
+        })
+      );
+    }
+    if (preset.vstConfig && preset.vstConfig.length > 0) {
+      try {
+        const key = "nastor_patcher_chains_v1";
+        const existing = JSON.parse(localStorage.getItem(key) || "[]") as Array<{
+          id: string;
+          name: string;
+          nodes: unknown[];
+        }>;
+        const mapped = preset.vstConfig
+          .filter((v) => ["EQ", "Comp", "Sat", "Stereo", "Delay", "Limiter"].includes(v.type))
+          .map((v) => ({
+            id: v.id,
+            name: v.name,
+            type: v.type,
+            active: v.active,
+            paramLabel: v.paramLabel,
+            paramValue: v.paramValue,
+            unit: v.unit,
+          }));
+        if (mapped.length > 0) {
+          const next = [
+            { id: `ch-${Date.now()}`, name: preset.name, nodes: mapped },
+            ...existing.filter((e) => e.name !== preset.name).slice(0, 7),
+          ];
+          localStorage.setItem(key, JSON.stringify(next));
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
   };
 
   const handleSendCopilot = async (text: string) => {
@@ -333,28 +709,95 @@ export default function App() {
     }
   };
 
-  const primaryNav: Array<{ id: NavView; label: string; icon: typeof Home }> = [
+  // Show styled AuthGate if checking or signed out without choosing offline mode
+  if (authChecking || (!authUser && !offlineMode)) {
+    return (
+      <AuthGate
+        isChecking={authChecking}
+        isSigningIn={authSigningIn}
+        notice={authNotice}
+        onSignIn={handleGoogleSignIn}
+        onContinueLocal={() => {
+          setOfflineMode(true);
+          saveStored("offlineMode", true);
+        }}
+      />
+    );
+  }
+
+  const primaryNav: Array<{ id: NavView; label: string; icon: typeof Home; tag?: string }> = [
     { id: "home", label: "Home", icon: Home },
     { id: "studio", label: "Studio", icon: SlidersHorizontal },
     { id: "projects", label: "Projects", icon: FolderKanban },
+    { id: "flbridge", label: "FL Bridge", icon: Cable, tag: "Desk" },
     { id: "library", label: "Library", icon: Library },
+    { id: "presets", label: "Presets", icon: Sliders },
   ];
 
-  const productionNav: Array<{ id: NavView; label: string; icon: typeof Home }> = [
+  const productionNav: Array<{ id: NavView; label: string; icon: typeof Home; tag?: string }> = [
     { id: "assistant", label: "AI Assistant", icon: Sparkles },
     { id: "lyrics", label: "Lyrics", icon: PenLine },
     { id: "prompts", label: "Prompts", icon: TerminalSquare },
+    { id: "coverart", label: "Cover Art", icon: Palette },
+    { id: "calendar", label: "Calendar", icon: CalendarDays },
     { id: "reference", label: "Reference", icon: Headphones },
     { id: "mastering", label: "Mastering", icon: Disc3 },
+    { id: "plugins", label: "Plugin Lab", icon: Cpu, tag: "Desk" },
   ];
 
+  const systemNav: Array<{ id: NavView; label: string; icon: typeof Home; tag?: string }> = [
+    { id: "integrations", label: "Integrations", icon: Plug },
+    { id: "settings", label: "Settings", icon: Settings },
+  ];
+
+  const allNav = [...primaryNav, ...productionNav, ...systemNav];
   const visibleJobs = activeJobsOnly ? jobs.filter((j) => j.status !== "done") : jobs;
-  const viewTitle =
-    [...primaryNav, ...productionNav].find((n) => n.id === view)?.label ?? "Control room";
+  const viewTitle = allNav.find((n) => n.id === view)?.label ?? "Control room";
+
+  const renderNavGroup = (items: typeof primaryNav, startNum = 0) => (
+    <div className="space-y-0.5">
+      {items.map((item, idx) => {
+        const Icon = item.icon;
+        const active = view === item.id;
+        const num = String(startNum + idx + 1).padStart(2, "0");
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => {
+              setView(item.id);
+              setMobileNavOpen(false);
+            }}
+            aria-current={active ? "page" : undefined}
+            className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs font-medium tracking-wide transition-colors whitespace-nowrap cursor-pointer border ${
+              active
+                ? "bg-[#ff6b2b]/14 text-[#f0ece1] border-[#ff6b2b]/60"
+                : "text-[#b8b1a5] border-transparent hover:text-[#f0ece1] hover:bg-[#f0ece1]/[0.04] hover:border-[#f0ece1]/12"
+            }`}
+          >
+            <span className="inline-flex items-center gap-2.5 min-w-0">
+              {startNum >= 0 && (
+                <span className={`font-mono-tabular text-[10px] shrink-0 ${active ? "text-[#ff6b2b]" : "text-[#938b7f]"}`}>
+                  {num}.
+                </span>
+              )}
+              <Icon size={14} className={active ? "text-[#ff6b2b] shrink-0" : "text-[#938b7f] shrink-0"} />
+              <span className="truncate">{item.label}</span>
+            </span>
+            {item.tag && (
+              <span className="text-[9px] font-mono-tabular uppercase tracking-wider px-1.5 py-0.5 bg-[#ff6b2b]/15 border border-[#ff6b2b]/40 text-[#ff6b2b] shrink-0">
+                {item.tag}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
 
   const sidebarContent = (
-    <div className="flex flex-col h-full p-4 gap-6">
-      <div className="flex items-center justify-between gap-2 px-1">
+    <div className="flex flex-col h-full p-4 gap-5">
+      <div className="flex items-center justify-between gap-2 lg:hidden pb-3 border-b border-[#f0ece1]/12">
         <button
           type="button"
           onClick={() => {
@@ -369,252 +812,326 @@ export default function App() {
           type="button"
           onClick={() => setMobileNavOpen(false)}
           aria-label="Close navigation"
-          className="lg:hidden text-[#c3b5a4] hover:text-[#f4eae0] p-1 cursor-pointer"
+          className="text-[#b8b1a5] hover:text-[#f0ece1] p-1 border border-[#f0ece1]/12 cursor-pointer"
         >
-          <X size={18} />
+          <X size={16} />
         </button>
       </div>
 
-      <nav className="space-y-6 flex-1 overflow-y-auto" aria-label="Studio navigation">
-        <div className="space-y-1">
-          {primaryNav.map((item) => {
-            const Icon = item.icon;
-            const active = view === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setView(item.id);
-                  setMobileNavOpen(false);
-                }}
-                aria-current={active ? "page" : undefined}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                  active
-                    ? "bg-[#e8863c]/16 text-[#f4eae0]"
-                    : "text-[#c3b5a4] hover:text-[#f4eae0] hover:bg-[#f4eae0]/[0.05]"
-                }`}
-              >
-                <Icon size={17} className={active ? "text-[#e8863c]" : "text-[#938574]"} />
-                {item.label}
-              </button>
-            );
-          })}
+      <nav className="space-y-5 flex-1 overflow-y-auto pr-1" aria-label="Studio navigation">
+        <div className="space-y-1.5">
+          <p className="px-3 text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#938b7f]">
+            Navigation
+          </p>
+          {renderNavGroup(primaryNav, 0)}
         </div>
-
-        <div className="space-y-1">
-          <p className="px-3 text-[11px] font-medium text-[#938574] mb-2">Production</p>
-          {productionNav.map((item) => {
-            const Icon = item.icon;
-            const active = view === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setView(item.id);
-                  setMobileNavOpen(false);
-                }}
-                aria-current={active ? "page" : undefined}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                  active
-                    ? "bg-[#e8863c]/16 text-[#f4eae0]"
-                    : "text-[#c3b5a4] hover:text-[#f4eae0] hover:bg-[#f4eae0]/[0.05]"
-                }`}
-              >
-                <Icon size={17} className={active ? "text-[#e8863c]" : "text-[#938574]"} />
-                {item.label}
-              </button>
-            );
-          })}
+        <div className="space-y-1.5">
+          <p className="px-3 text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#938b7f]">
+            Production Core
+          </p>
+          {renderNavGroup(productionNav, -100)}
+        </div>
+        <div className="space-y-1.5">
+          <p className="px-3 text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#938b7f]">
+            System
+          </p>
+          {renderNavGroup(systemNav, -100)}
         </div>
       </nav>
 
-      {/* Bottom Shortcuts & Producer Profile */}
-      <div className="space-y-3 pt-4 border-t border-[#f4eae0]/10">
+      <div className="space-y-3 pt-3 border-t border-[#f0ece1]/12">
         <button
           type="button"
           onClick={() => setShortcutsOpen(true)}
-          className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs text-[#c3b5a4] hover:text-[#f4eae0] hover:bg-[#f4eae0]/[0.05] cursor-pointer"
+          className="w-full flex items-center justify-between px-3 py-1.5 border border-[#f0ece1]/12 bg-[#0e0d0c] text-xs text-[#b8b1a5] hover:text-[#f0ece1] hover:border-[#f0ece1]/28 cursor-pointer"
         >
           <span className="inline-flex items-center gap-2">
-            <Keyboard size={14} className="text-[#938574]" />
+            <Keyboard size={13} className="text-[#938b7f]" />
             Shortcuts
           </span>
-          <kbd className="font-mono-tabular text-[10px] px-1.5 py-0.5 rounded bg-[#f4eae0]/8 text-[#c3b5a4]">
+          <kbd className="font-mono-tabular text-[10px] px-1.5 py-0.5 bg-[#1b1916] border border-[#f0ece1]/20 text-[#f0ece1]">
             ?
           </kbd>
         </button>
 
-        <div className="flex items-center gap-3 px-2 pt-1">
-          <div className="h-9 w-9 rounded-full overflow-hidden border border-[#c87a32]/40 bg-[#221a15] shrink-0">
+        <div className="flex items-center gap-3 px-1 pt-1">
+          <div className="h-9 w-9 overflow-hidden border border-[#ff6b2b]/55 bg-black shrink-0">
             <img
-              src={ASSETS.avatar}
-              alt="DJ Nastor portrait"
+              src={authUser?.photoURL || ASSETS.avatar}
+              alt={authUser?.displayName || "DJ Nastor portrait"}
               referrerPolicy="no-referrer"
               className="h-full w-full object-cover"
             />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-medium text-[#f4eae0] truncate">DJ Nastor</p>
-            <p className="text-[11px] text-[#938574] truncate">Lukulu · Ladysmith, ZA</p>
+            <p className="text-xs font-semibold text-[#f0ece1] truncate">
+              {authUser?.displayName || soundProfile.producerName || "DJ Nastor"}
+            </p>
+            <p className={`text-[10px] font-mono-tabular truncate ${authUser ? "text-[#d4ff32]" : "text-[#938b7f]"}`}>
+              {authUser ? "Cloud synced" : "Offline local mode"}
+            </p>
           </div>
         </div>
       </div>
     </div>
   );
 
-  return (
-    <div className="min-h-screen flex">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-[244px] shrink-0 studio-rail sticky top-0 h-screen">
-        {sidebarContent}
-      </aside>
-
-      {/* Mobile Sidebar Overlay */}
-      {mobileNavOpen && (
-        <div
-          className="fixed inset-0 z-50 lg:hidden bg-black/70 backdrop-blur-sm flex"
-          onClick={() => setMobileNavOpen(false)}
-        >
-          <aside
-            className="w-[260px] h-full studio-rail"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {sidebarContent}
-          </aside>
+  const jobsQueueCard = (
+    <section className="studio-surface p-5 flex flex-col justify-between gap-4 h-full">
+      <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#f0ece1]/12">
+        <div className="min-w-0">
+          <p className="text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#938b7f]">
+            Queue
+          </p>
+          <h2 className="font-display text-lg font-bold text-[#f0ece1] uppercase tracking-tight">
+            Recent Jobs
+          </h2>
         </div>
-      )}
+        <button
+          type="button"
+          onClick={() => setActiveJobsOnly((v) => !v)}
+          className={`px-2.5 py-1 border text-[10px] font-mono-tabular uppercase tracking-wider whitespace-nowrap shrink-0 cursor-pointer ${
+            activeJobsOnly
+              ? "bg-[#ff6b2b] text-[#0e0d0c] border-[#ff6b2b] font-bold"
+              : "bg-[#0e0d0c] text-[#b8b1a5] border-[#f0ece1]/20 hover:text-[#f0ece1] hover:border-[#f0ece1]/40"
+          }`}
+        >
+          {activeJobsOnly ? "Active" : "Filter"}
+        </button>
+      </div>
 
-      {/* Main Column */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Bar Contract: Breadcrumb — Search — Primary Action */}
-        <header className="studio-header sticky top-0 z-30 h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen(true)}
-              aria-label="Open navigation"
-              className="lg:hidden h-9 w-9 rounded-lg text-[#c3b5a4] hover:text-[#f4eae0] hover:bg-[#f4eae0]/8 flex items-center justify-center shrink-0 cursor-pointer"
-            >
-              <Menu size={19} />
-            </button>
-            <div className="flex items-center gap-2 text-sm min-w-0">
-              <span className="text-[#938574] whitespace-nowrap shrink-0">{viewTitle}</span>
-              <span className="text-[#938574]/60" aria-hidden="true">/</span>
-              <span className="font-display font-semibold text-[#f4eae0] truncate">
-                {activeProject.title}
+      <div className="divide-y divide-[#f0ece1]/10 flex-1">
+        {visibleJobs.length === 0 ? (
+          <p className="py-6 text-xs text-[#938b7f]">No active jobs in queue.</p>
+        ) : (
+          visibleJobs.map((job) => (
+            <div key={job.id} className="py-2.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span
+                  className={`h-7 w-7 border flex items-center justify-center shrink-0 ${
+                    job.status === "live"
+                      ? "bg-[#d4ff32]/12 border-[#d4ff32]/45 text-[#d4ff32]"
+                      : job.status === "done"
+                      ? "bg-[#ff6b2b]/12 border-[#ff6b2b]/45 text-[#ff6b2b]"
+                      : "bg-[#0e0d0c] border-[#f0ece1]/15 text-[#938b7f]"
+                  }`}
+                >
+                  {job.status === "live" ? (
+                    <Activity size={13} />
+                  ) : job.status === "done" ? (
+                    <Check size={13} />
+                  ) : (
+                    <Clock3 size={13} />
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-[#f0ece1] truncate">{job.title}</p>
+                  <p className="text-[10px] text-[#938b7f] truncate">{job.subtitle}</p>
+                </div>
+              </div>
+              <span
+                className={`text-[10px] font-mono-tabular uppercase shrink-0 ${
+                  job.status === "live"
+                    ? "text-[#d4ff32]"
+                    : job.status === "done"
+                    ? "text-[#ff6b2b]"
+                    : "text-[#938b7f]"
+                }`}
+              >
+                {job.status === "live" ? "Live" : job.status === "done" ? "Done" : "Wait"}
               </span>
             </div>
+          ))
+        )}
+      </div>
+    </section>
+  );
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      {/* Full-width Industrial Hardware Header */}
+      <header className="studio-header sticky top-0 z-30 h-16 px-4 sm:px-6 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-4 min-w-0">
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            aria-label="Open navigation"
+            className="lg:hidden h-9 w-9 border border-[#f0ece1]/20 text-[#b8b1a5] hover:text-[#f0ece1] hover:border-[#f0ece1]/40 flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <Menu size={18} />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setView("home");
+              setMobileNavOpen(false);
+            }}
+            className="cursor-pointer shrink-0"
+          >
+            <BrandMark />
+          </button>
+          <div className="hidden md:flex items-center gap-2 text-xs pl-4 border-l border-[#f0ece1]/18 min-w-0">
+            <span className="text-[#938b7f] uppercase tracking-wider whitespace-nowrap shrink-0">
+              {viewTitle}
+            </span>
+            <span className="text-[#938b7f]/60" aria-hidden="true">/</span>
+            <span className="font-mono-tabular font-semibold text-[#f0ece1] truncate">
+              {activeProject.title}
+            </span>
           </div>
+        </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setPaletteOpen(true)}
-              className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#f4eae0]/[0.06] border border-[#f4eae0]/10 text-xs text-[#c3b5a4] hover:text-[#f4eae0] hover:border-[#f4eae0]/20 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Search size={13} />
-              <span>Search tools</span>
-              <kbd className="font-mono-tabular text-[10px] text-[#938574] ml-1">Ctrl K</kbd>
-            </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setPresetModalOpen(true)}
+            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0e0d0c] border border-[#f0ece1]/20 text-xs text-[#f0ece1] hover:border-[#ff6b2b] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+          >
+            <Sliders size={13} className="text-[#ff6b2b]" />
+            <span>Presets</span>
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setView("mastering")}
-              className="px-4 py-2 rounded-lg bg-[#e8863c] text-[#120d0a] hover:bg-[#f0964f] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-            >
-              <Download size={13} />
-              Export
-            </button>
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 bg-[#0e0d0c] border border-[#f0ece1]/20 text-xs text-[#b8b1a5] hover:text-[#f0ece1] hover:border-[#ff6b2b]/60 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+          >
+            <Search size={13} />
+            <span>Search tools</span>
+            <kbd className="font-mono-tabular text-[10px] text-[#938b7f] ml-1 border border-[#f0ece1]/15 px-1">
+              Ctrl K
+            </kbd>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setView("mastering")}
+            className="px-4 py-2 bg-[#ff6b2b] text-[#0e0d0c] hover:bg-[#ff7f45] text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+          >
+            <Download size={13} />
+            Export Master
+          </button>
+        </div>
+      </header>
+
+      <div className="flex-1 flex min-w-0">
+        <aside className="hidden lg:block w-[260px] shrink-0 studio-rail sticky top-16 h-[calc(100vh-4rem)]">
+          {sidebarContent}
+        </aside>
+
+        {mobileNavOpen && (
+          <div
+            className="fixed inset-0 z-50 lg:hidden bg-black/75 backdrop-blur-xs flex"
+            onClick={() => setMobileNavOpen(false)}
+          >
+            <aside className="w-[264px] h-full studio-rail" onClick={(e) => e.stopPropagation()}>
+              {sidebarContent}
+            </aside>
           </div>
-        </header>
+        )}
 
-        {/* Main Viewport Content */}
-        <main className="flex-1 w-full max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 space-y-6">
+        <main className="flex-1 min-w-0 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+          {syncNotice && (
+            <div className="border border-[#ff6b2b]/50 bg-[#ff6b2b]/12 px-4 py-2.5 text-xs text-[#f0ece1] flex items-center justify-between gap-3">
+              <span className="inline-flex items-center gap-2">
+                <AlertTriangle size={14} className="text-[#ff6b2b] shrink-0" />
+                {syncNotice}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSyncNotice(null)}
+                className="text-[#b8b1a5] hover:text-[#f0ece1] uppercase text-[10px] tracking-wider cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
           {view === "home" && (
             <>
-              {/* Hero Split: Control Room Banner + Current Project Card */}
               <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-                <div className="lg:col-span-8 relative rounded-xl overflow-hidden border border-[#c87a32]/25 min-h-[260px] flex items-end">
+                <div className="lg:col-span-8 relative overflow-hidden border border-[#f0ece1]/28 min-h-[268px] flex items-end bg-[#141311]">
                   <img
                     src={ASSETS.studioBanner}
                     alt="Lukulu Recordings analog control room at dusk"
                     referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-cover"
+                    className="absolute inset-0 w-full h-full object-cover opacity-55"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#120d0a] via-[#120d0a]/75 to-[#120d0a]/25" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0e0d0c] via-[#0e0d0c]/80 to-[#0e0d0c]/30" />
                   <div className="relative z-10 p-6 sm:p-8 max-w-2xl space-y-4">
                     <div className="space-y-2">
-                      <p className="text-xs font-medium text-[#e8863c]">
+                      <p className="text-[11px] font-mono-tabular uppercase tracking-[0.14em] text-[#ff6b2b]">
                         Start here · Ladysmith Control Room
                       </p>
-                      <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#f4eae0] tracking-tight leading-tight">
+                      <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-[#f0ece1] uppercase tracking-tight leading-[1.04]">
                         One clear next move.
                       </h1>
-                      <p className="text-sm sm:text-[15px] text-[#c3b5a4] leading-relaxed max-w-xl">
-                        Upload the source, choose the mission, get producer decisions grounded in Afro House, Afro-Tech & 3-Step craft, then export the right versions.
+                      <p className="text-xs sm:text-sm text-[#b8b1a5] leading-relaxed max-w-xl">
+                        Upload the source, choose the mission, get producer decisions grounded in Afro House, Afro-Tech & 3-Step craft, then back up and export the right versions.
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3 pt-1">
                       <button
                         type="button"
                         onClick={() => setView("projects")}
-                        className="px-5 py-2.5 rounded-lg bg-[#e8863c] text-[#120d0a] hover:bg-[#f0964f] text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                        className="px-5 py-2.5 bg-[#ff6b2b] text-[#0e0d0c] hover:bg-[#ff7f45] text-xs font-bold uppercase tracking-wider whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                       >
                         Start project
                       </button>
                       <button
                         type="button"
                         onClick={() => setCopilotOpen(true)}
-                        className="px-5 py-2.5 rounded-lg bg-[#f4eae0]/12 backdrop-blur-sm border border-[#f4eae0]/20 text-[#f4eae0] hover:bg-[#f4eae0]/20 text-sm font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                        className="px-5 py-2.5 bg-[#0e0d0c]/85 border border-[#f0ece1]/28 text-[#f0ece1] hover:border-[#ff6b2b] text-xs font-medium uppercase tracking-wider inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                       >
-                        <Sparkles size={15} />
+                        <Sparkles size={14} className="text-[#ff6b2b]" />
                         Ask Copilot
                       </button>
                     </div>
                   </div>
                 </div>
 
-                {/* Current Project Card */}
                 <aside
-                  className="lg:col-span-4 studio-surface-warm rounded-xl p-6 flex flex-col justify-between gap-5"
-                  aria-label="Current project"
+                  className="lg:col-span-4 studio-surface-warm p-6 flex flex-col justify-between gap-5"
+                  aria-label="Active record"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-xs text-[#938574] mb-1">Current project</p>
-                      <h2 className="font-display text-2xl font-semibold text-[#f4eae0] truncate">
+                      <p className="text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#938b7f] mb-1">
+                        Active Record
+                      </p>
+                      <h2 className="font-display text-2xl font-extrabold text-[#f0ece1] uppercase tracking-tight truncate">
                         {activeProject.title}
                       </h2>
-                      <p className="text-xs text-[#c3b5a4] mt-0.5">{activeProject.genre}</p>
+                      <p className="text-xs text-[#b8b1a5] mt-1">
+                        {activeProject.catalog} · {activeProject.genre}
+                      </p>
                     </div>
                     {activeProject.coverUrl && (
                       <img
                         src={activeProject.coverUrl}
                         alt={`${activeProject.title} cover`}
                         referrerPolicy="no-referrer"
-                        className="h-14 w-14 rounded-lg object-cover border border-[#c87a32]/30 shrink-0"
+                        className="h-14 w-14 object-cover border border-[#f0ece1]/28 shrink-0"
                       />
                     )}
                   </div>
 
-                  <dl className="grid grid-cols-3 gap-3 py-4 border-y border-[#f4eae0]/10">
+                  <dl className="grid grid-cols-3 gap-3 py-4 border-y border-[#f0ece1]/15">
                     <div>
-                      <dt className="text-[11px] text-[#938574]">BPM</dt>
-                      <dd className="font-mono-tabular text-base font-semibold text-[#f4eae0]">
+                      <dt className="text-[10px] uppercase tracking-wider text-[#938b7f]">BPM</dt>
+                      <dd className="font-mono-tabular text-lg font-bold text-[#f0ece1]">
                         {bpm}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-[11px] text-[#938574]">Key</dt>
-                      <dd className="font-mono-tabular text-sm font-medium text-[#f4eae0]">
+                      <dt className="text-[10px] uppercase tracking-wider text-[#938b7f]">Key</dt>
+                      <dd className="font-mono-tabular text-sm font-semibold text-[#f0ece1] mt-0.5">
                         {activeProject.musicalKey}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-[11px] text-[#938574]">Goal</dt>
-                      <dd className="text-xs font-medium text-[#e8863c] leading-snug">
+                      <dt className="text-[10px] uppercase tracking-wider text-[#938b7f]">Goal</dt>
+                      <dd className="text-[11px] font-semibold text-[#d4ff32] leading-snug mt-0.5">
                         {activeProject.goal}
                       </dd>
                     </div>
@@ -623,33 +1140,32 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setView("mastering")}
-                    className="w-full flex items-center justify-between text-sm font-medium text-[#f4eae0] hover:text-[#e8863c] transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#f0ece1] hover:text-[#ff6b2b] transition-colors cursor-pointer"
                   >
                     <span>Open export options</span>
-                    <ChevronRight size={16} />
+                    <ChevronRight size={15} />
                   </button>
                 </aside>
               </section>
 
-              {/* Three Quick-Start Cards */}
               <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {[
                   {
                     icon: Upload,
-                    title: "Upload source",
-                    desc: "Start with an MP3, WAV, FLP package, stems or remix reference.",
+                    title: "Upload & transcribe",
+                    desc: "Drop MP3, WAV, FLP packages, or voice memos for local analysis & isiZulu transcription.",
                     onClick: () => setView("projects"),
                   },
                   {
-                    icon: Headphones,
-                    title: "Reference music",
-                    desc: "Compare the track with your local crate, Traxsource, Beatport and Splice ideas.",
-                    onClick: () => setView("reference"),
+                    icon: Plug,
+                    title: "Drive, Gmail & FL Cloud",
+                    desc: "Browse Google Drive backups, send studio updates, and review FL Cloud sync notes.",
+                    onClick: () => setView("integrations"),
                   },
                   {
                     icon: Sparkles,
                     title: "Ask Copilot",
-                    desc: "Get the next production decision without opening every tool.",
+                    desc: "Get the next production decision grounded in your personal sound profile.",
                     onClick: () => setCopilotOpen(true),
                   },
                 ].map((card) => {
@@ -659,19 +1175,19 @@ export default function App() {
                       key={card.title}
                       type="button"
                       onClick={card.onClick}
-                      className="studio-surface rounded-xl p-5 text-left flex items-start gap-4 hover:border-[#e8863c]/55 transition-colors cursor-pointer group"
+                      className="studio-surface p-5 text-left flex items-start gap-4 hover:border-[#ff6b2b] transition-colors cursor-pointer group"
                     >
-                      <div className="h-10 w-10 rounded-lg bg-[#e8863c]/12 text-[#e8863c] flex items-center justify-center shrink-0">
-                        <Icon size={18} />
+                      <div className="h-9 w-9 bg-black border border-[#ff6b2b]/50 text-[#ff6b2b] flex items-center justify-center shrink-0">
+                        <Icon size={16} />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
-                          <h3 className="font-display text-base font-semibold text-[#f4eae0] group-hover:text-[#e8863c] transition-colors">
+                          <h3 className="font-display text-sm font-bold uppercase tracking-tight text-[#f0ece1] group-hover:text-[#ff6b2b] transition-colors">
                             {card.title}
                           </h3>
-                          <ChevronRight size={15} className="text-[#938574] shrink-0" />
+                          <ChevronRight size={14} className="text-[#938b7f] shrink-0" />
                         </div>
-                        <p className="text-xs text-[#c3b5a4] leading-relaxed mt-1">
+                        <p className="text-[11px] text-[#b8b1a5] leading-relaxed mt-1.5">
                           {card.desc}
                         </p>
                       </div>
@@ -680,71 +1196,6 @@ export default function App() {
                 })}
               </section>
 
-              {/* Queue */}
-              <section className="studio-surface rounded-xl p-5 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs text-[#938574]">Queue</p>
-                    <h2 className="font-display text-xl font-semibold text-[#f4eae0]">
-                      Recent jobs
-                    </h2>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveJobsOnly((v) => !v)}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
-                      activeJobsOnly
-                        ? "bg-[#e8863c] text-[#120d0a]"
-                        : "bg-[#f4eae0]/8 text-[#c3b5a4] hover:text-[#f4eae0]"
-                    }`}
-                  >
-                    {activeJobsOnly ? "Showing active" : "Filter active"}
-                  </button>
-                </div>
-
-                <div className="divide-y divide-[#f4eae0]/10">
-                  {visibleJobs.map((job) => (
-                    <div key={job.id} className="py-3 flex items-center justify-between gap-4">
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <span
-                          className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 ${
-                            job.status === "live"
-                              ? "bg-[#c9f34a]/15 text-[#c9f34a]"
-                              : job.status === "done"
-                              ? "bg-[#e8863c]/15 text-[#e8863c]"
-                              : "bg-[#f4eae0]/8 text-[#938574]"
-                          }`}
-                        >
-                          {job.status === "live" ? (
-                            <Activity size={15} />
-                          ) : job.status === "done" ? (
-                            <Check size={15} />
-                          ) : (
-                            <Clock3 size={15} />
-                          )}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-[#f4eae0] truncate">{job.title}</p>
-                          <p className="text-xs text-[#938574] truncate">{job.subtitle}</p>
-                        </div>
-                      </div>
-                      <span
-                        className={`text-xs font-mono-tabular shrink-0 ${
-                          job.status === "live"
-                            ? "text-[#c9f34a]"
-                            : job.status === "done"
-                            ? "text-[#e8863c]"
-                            : "text-[#938574]"
-                        }`}
-                      >
-                        {job.status === "live" ? "Live" : job.status === "done" ? "Done" : "Wait"}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              {/* Waveform & Phase Console */}
               <WaveformConsole
                 project={{ ...activeProject, bpm }}
                 selectedSectionId={selectedSectionId}
@@ -755,9 +1206,9 @@ export default function App() {
                 onSeekPct={setTrackProgressPct}
                 grooveScore={patternStats.grooveScore}
                 onAskCopilot={askCopilotWithPrompt}
+                sideSlot={jobsQueueCard}
               />
 
-              {/* Interactive Pattern Desk */}
               <PatternDesk
                 bpm={bpm}
                 onChangeBpm={setBpm}
@@ -775,16 +1226,100 @@ export default function App() {
                 onReset={() => handleApplyPreset(activePreset)}
                 onAskCopilot={askCopilotWithPrompt}
               />
+
+              {/* Lukulu Ecosystem Hub */}
+              <section className="space-y-3 pt-2">
+                <div className="flex items-end justify-between gap-4 border-b border-[#f0ece1]/15 pb-3">
+                  <div>
+                    <p className="text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#938b7f]">
+                      Lukulu Ecosystem
+                    </p>
+                    <h2 className="font-display text-xl font-extrabold uppercase tracking-tight text-[#f0ece1]">
+                      One home for production, craft & releases
+                    </h2>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {[
+                    {
+                      num: "01",
+                      title: "Recordings",
+                      desc: "Track masters, release briefs, and catalog artwork.",
+                      img: ASSETS.artistArt,
+                      action: () => setView("projects"),
+                    },
+                    {
+                      num: "02",
+                      title: "Academy",
+                      desc: "Afro House & 3-Step lessons, pocket studies, and vocal pacing.",
+                      img: ASSETS.vocalBooth,
+                      action: () => setView("library"),
+                    },
+                    {
+                      num: "03",
+                      title: "Store (Planned)",
+                      desc: "Custom VST3/JUCE presets, Patcher chains, and sample packs.",
+                      img: ASSETS.coverDigitalRetro,
+                      action: () => setView("plugins"),
+                    },
+                    {
+                      num: "04",
+                      title: "Artist Workspace",
+                      desc: "DJ Nastor sessions, lyrics, schedules & Google Drive sync.",
+                      img: ASSETS.avatar,
+                      action: () => setView("calendar"),
+                    },
+                  ].map((item) => (
+                    <button
+                      key={item.title}
+                      type="button"
+                      onClick={item.action}
+                      className="studio-surface overflow-hidden text-left hover:border-[#ff6b2b] transition-colors group cursor-pointer flex flex-col"
+                    >
+                      <div className="relative h-28 overflow-hidden border-b border-[#f0ece1]/12">
+                        <img
+                          src={item.img}
+                          alt={item.title}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#0e0d0c] via-[#0e0d0c]/45 to-transparent" />
+                        <span className="absolute top-2 left-2 font-mono-tabular text-[10px] px-1.5 py-0.5 bg-black/80 border border-[#f0ece1]/20 text-[#ff6b2b]">
+                          {item.num}
+                        </span>
+                      </div>
+                      <div className="p-4 space-y-1 flex-1">
+                        <h3 className="font-display text-sm font-bold uppercase tracking-tight text-[#f0ece1] group-hover:text-[#ff6b2b] transition-colors">
+                          {item.title}
+                        </h3>
+                        <p className="text-[11px] text-[#938b7f] leading-snug">{item.desc}</p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </section>
             </>
           )}
 
           {view === "studio" && (
             <div className="space-y-6">
-              <div>
-                <p className="text-xs text-[#c3b5a4] mb-1">Studio desk · Real-time Web Audio</p>
-                <h1 className="font-display text-3xl font-semibold text-[#f4eae0] tracking-tight">
-                  Arrangement & pattern console
-                </h1>
+              <div className="border-b border-[#f0ece1]/15 pb-3 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#ff6b2b] mb-1">
+                    Studio Desk · Real-time Web Audio
+                  </p>
+                  <h1 className="font-display text-3xl font-extrabold uppercase text-[#f0ece1] tracking-tight">
+                    Arrangement & pattern console
+                  </h1>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPresetModalOpen(true)}
+                  className="px-3.5 py-2 bg-[#0e0d0c] border border-[#ff6b2b]/60 text-[10px] font-mono-tabular uppercase font-bold text-[#ff6b2b] hover:bg-[#ff6b2b] hover:text-[#0e0d0c] inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Sliders size={13} />
+                  Preset Library (Routing & VST)
+                </button>
               </div>
 
               <WaveformConsole
@@ -816,6 +1351,8 @@ export default function App() {
                 onReset={() => handleApplyPreset(activePreset)}
                 onAskCopilot={askCopilotWithPrompt}
               />
+
+              <PianoRoll bpm={bpm} onAskCopilot={askCopilotWithPrompt} />
             </div>
           )}
 
@@ -828,12 +1365,27 @@ export default function App() {
                 const found = projects.find((p) => p.id === id);
                 if (found) setBpm(found.bpm);
               }}
-              onAddProject={(proj) => setProjects((prev) => [proj, ...prev])}
+              onAddProject={(proj) => {
+                setProjects((prev) => [proj, ...prev]);
+                runCloudOp(saveProjectToCloud(proj));
+              }}
               onDeleteProject={(id) => {
-                setProjects((prev) => {
-                  const next = prev.filter((p) => p.id !== id);
-                  if (activeProjectId === id && next[0]) setActiveProjectId(next[0].id);
-                  return next;
+                const target = projects.find((p) => p.id === id);
+                setConfirmState({
+                  title: "Delete project?",
+                  description:
+                    "Remove this project from your local studio workspace and Firestore cloud sync (if signed in). Original uploaded audio files on disk are never touched.",
+                  items: target ? [target.title] : undefined,
+                  confirmLabel: "Delete project",
+                  destructive: true,
+                  onConfirm: () => {
+                    setProjects((prev) => {
+                      const next = prev.filter((p) => p.id !== id);
+                      if (activeProjectId === id && next[0]) setActiveProjectId(next[0].id);
+                      return next;
+                    });
+                    runCloudOp(deleteProjectFromCloud(id));
+                  },
                 });
               }}
               onRunAudit={handleRunAudit}
@@ -844,8 +1396,24 @@ export default function App() {
             />
           )}
 
+          {view === "flbridge" && <FLBridgeView onAskCopilot={askCopilotWithPrompt} />}
+
           {view === "library" && (
             <LibraryView items={LIBRARY_ITEMS} onAskCopilot={askCopilotWithPrompt} />
+          )}
+
+          {view === "presets" && (
+            <PresetsView
+              presets={presets}
+              onAddPreset={(p) => {
+                setPresets((prev) => [p, ...prev]);
+                runCloudOp(savePresetToCloud(p));
+              }}
+              onLoadPreset={handleLoadPresetConfig}
+              onOpenModal={() => setPresetModalOpen(true)}
+              onAskCopilot={askCopilotWithPrompt}
+              cloudSignedIn={Boolean(authUser)}
+            />
           )}
 
           {view === "assistant" && (
@@ -864,7 +1432,10 @@ export default function App() {
             <LyricsView
               project={{ ...activeProject, bpm }}
               drafts={lyricsDrafts}
-              onSaveDraft={(d) => setLyricsDrafts((prev) => [d, ...prev])}
+              onSaveDraft={(d) => {
+                setLyricsDrafts((prev) => [d, ...prev]);
+                runCloudOp(saveLyricDraftToCloud(d));
+              }}
               onDeleteDraft={(id) => setLyricsDrafts((prev) => prev.filter((d) => d.id !== id))}
             />
           )}
@@ -873,8 +1444,59 @@ export default function App() {
             <PromptsView
               project={{ ...activeProject, bpm }}
               recipes={promptRecipes}
-              onAddRecipe={(r) => setPromptRecipes((prev) => [r, ...prev])}
+              onAddRecipe={(r) => {
+                setPromptRecipes((prev) => [r, ...prev]);
+                runCloudOp(savePromptRecipeToCloud(r));
+              }}
               onSendToCopilot={askCopilotWithPrompt}
+            />
+          )}
+
+          {view === "coverart" && (
+            <CoverArtView
+              project={{ ...activeProject, bpm }}
+              savedPrompts={coverPrompts}
+              onSavePrompt={(cp) => {
+                setCoverPrompts((prev) => [cp, ...prev]);
+                runCloudOp(saveCoverPromptToCloud(cp));
+              }}
+              onAskCopilot={askCopilotWithPrompt}
+            />
+          )}
+
+          {view === "calendar" && (
+            <CalendarView
+              events={calendarEvents}
+              projects={projects}
+              albums={albums}
+              onAddEvent={(ev) => {
+                setCalendarEvents((prev) => [ev, ...prev]);
+                runCloudOp(saveCalendarEventToCloud(ev));
+              }}
+              onAdvanceStatus={(id) => {
+                setCalendarEvents((prev) =>
+                  prev.map((ev) => {
+                    if (ev.id !== id || ev.status === "Done") return ev;
+                    const updated: CalendarEvent = {
+                      ...ev,
+                      status: ev.status === "Planned" ? "In Progress" : "Done",
+                    };
+                    runCloudOp(saveCalendarEventToCloud(updated));
+                    return updated;
+                  })
+                );
+              }}
+              onDeleteEvent={(id) => {
+                setCalendarEvents((prev) => prev.filter((ev) => ev.id !== id));
+                runCloudOp(deleteCalendarEventFromCloud(id));
+              }}
+              onAddAlbum={(album) => setAlbums((prev) => [album, ...prev])}
+              onDeleteAlbum={(id) => setAlbums((prev) => prev.filter((a) => a.id !== id))}
+              onUpdateAlbumStatus={(id, status) =>
+                setAlbums((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)))
+              }
+              onRequestConfirm={setConfirmState}
+              cloudSignedIn={Boolean(authUser)}
             />
           )}
 
@@ -906,26 +1528,68 @@ export default function App() {
             />
           )}
 
-          <footer className="pt-8 pb-4 border-t border-[#f4eae0]/10 flex flex-wrap items-center justify-between gap-3 text-xs text-[#938574]">
-            <span>Nastor AI Studio · Lukulu Recordings · Ladysmith, South Africa</span>
-            <span>Afro House · Afro-Tech · 3-Step · Saved locally</span>
-          </footer>
+          {view === "plugins" && <PluginLabView onAskCopilot={askCopilotWithPrompt} />}
+
+          {view === "integrations" && (
+            <IntegrationsView
+              userEmail={authUser?.email ?? null}
+              accessToken={accessToken}
+              onSignIn={handleGoogleSignIn}
+              onRequestConfirm={setConfirmState}
+              onBuildBackupJson={buildBackupJson}
+              channels={channels}
+              bpm={bpm}
+              swing={swing}
+              activeSlot={activeSlot}
+              projectId={activeProject.id}
+              onNavigate={setView}
+            />
+          )}
+
+          {view === "settings" && (
+            <SettingsView
+              profile={soundProfile}
+              onSaveProfile={async (next) => {
+                setSoundProfile(next);
+                if (authUser) await saveSoundProfile(authUser.uid, next);
+              }}
+              onDeleteProfile={async () => {
+                setSoundProfile(DEFAULT_SOUND_PROFILE);
+                if (authUser) await deleteSoundProfile(authUser.uid);
+              }}
+              onBuildBackupJson={buildBackupJson}
+              onRestoreBackupJson={restoreBackupJson}
+              userEmail={authUser?.email ?? null}
+              onSignIn={handleGoogleSignIn}
+              onLogout={handleLogout}
+              onRequestConfirm={setConfirmState}
+              cloudSignedIn={Boolean(authUser)}
+            />
+          )}
+
+          <div className="h-6" />
         </main>
       </div>
 
-      {/* Floating Copilot Trigger when drawer closed & not on full Assistant page */}
+      {/* Persistent Industrial Bottom Bar */}
+      <footer className="bg-[#141311] border-t border-[#f0ece1]/20 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono-tabular uppercase tracking-[0.08em] text-[#938b7f]">
+        <span>Nastor AI Studio · Lukulu Recordings · Ladysmith, South Africa</span>
+        <span>
+          Afro House · Afro-Tech · 3-Step · {authUser ? "Cloud synced" : "Saved locally"}
+        </span>
+      </footer>
+
       {!copilotOpen && view !== "assistant" && (
         <button
           type="button"
           onClick={() => setCopilotOpen(true)}
-          className="fixed bottom-5 right-5 z-40 h-11 px-4 rounded-full bg-[#e8863c] text-[#120d0a] font-semibold text-xs inline-flex items-center gap-2 shadow-xl hover:bg-[#f0964f] transition-transform hover:scale-[1.03] cursor-pointer"
+          className="fixed bottom-12 right-5 z-40 h-10 px-4 bg-[#ff6b2b] text-[#0e0d0c] border border-[#f0ece1]/30 font-bold text-xs uppercase tracking-wider inline-flex items-center gap-2 shadow-xl hover:bg-[#ff7f45] transition-colors cursor-pointer"
         >
-          <Sparkles size={15} />
+          <Sparkles size={14} />
           Copilot
         </button>
       )}
 
-      {/* Slide-over Copilot Drawer */}
       {copilotOpen && view !== "assistant" && (
         <div
           className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex justify-end"
@@ -961,9 +1625,60 @@ export default function App() {
         }}
         onOpenCopilot={() => setCopilotOpen(true)}
         onTogglePlay={togglePlay}
+        onOpenPresetModal={() => setPresetModalOpen(true)}
+      />
+
+      <PresetLibraryModal
+        open={presetModalOpen}
+        onClose={() => setPresetModalOpen(false)}
+        presets={presets}
+        bpm={bpm}
+        swing={swing}
+        channels={channels}
+        activeGenre={activeProject.genre}
+        activeKey={activeProject.musicalKey}
+        onSavePreset={(p) => {
+          setPresets((prev) => [p, ...prev]);
+          runCloudOp(savePresetToCloud(p));
+        }}
+        onLoadPreset={handleLoadPresetConfig}
+        onDeletePreset={(p) => {
+          setConfirmState({
+            title: "Delete preset configuration?",
+            description: "Remove this saved channel routing and VST preset from your library?",
+            items: [p.name],
+            confirmLabel: "Delete preset",
+            destructive: true,
+            onConfirm: () => setPresets((prev) => prev.filter((item) => item.id !== p.id)),
+          });
+        }}
+        cloudSignedIn={Boolean(authUser)}
       />
 
       <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+
+      <ConfirmModal
+        open={Boolean(confirmState)}
+        title={confirmState?.title ?? ""}
+        description={confirmState?.description ?? ""}
+        items={confirmState?.items}
+        confirmLabel={confirmState?.confirmLabel}
+        destructive={confirmState?.destructive}
+        busy={confirmBusy}
+        onCancel={() => {
+          if (!confirmBusy) setConfirmState(null);
+        }}
+        onConfirm={async () => {
+          if (!confirmState) return;
+          setConfirmBusy(true);
+          try {
+            await confirmState.onConfirm();
+          } finally {
+            setConfirmBusy(false);
+            setConfirmState(null);
+          }
+        }}
+      />
     </div>
   );
 }

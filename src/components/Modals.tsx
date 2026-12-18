@@ -10,6 +10,7 @@ export function CommandPalette({
   onSelectProject,
   onOpenCopilot,
   onTogglePlay,
+  onOpenPresetModal,
 }: {
   open: boolean;
   onClose: () => void;
@@ -18,6 +19,7 @@ export function CommandPalette({
   onSelectProject: (id: string) => void;
   onOpenCopilot: () => void;
   onTogglePlay: () => void;
+  onOpenPresetModal?: () => void;
 }) {
   const [query, setQuery] = useState("");
 
@@ -30,15 +32,25 @@ export function CommandPalette({
   const actions = [
     { label: "Home — Control room", group: "Views", run: () => onNavigate("home") },
     { label: "Studio — Waveform & pattern desk", group: "Views", run: () => onNavigate("studio") },
-    { label: "Projects — Upload & AI audit", group: "Views", run: () => onNavigate("projects") },
-    { label: "Library — Sounds, devices & lessons", group: "Views", run: () => onNavigate("library") },
+    { label: "Projects — Upload, transcribe & AI audit", group: "Views", run: () => onNavigate("projects") },
+    { label: "FL Bridge — FL Studio & FL Cloud plan", group: "Views", run: () => onNavigate("flbridge") },
+    { label: "Library — Sounds, devices & smart search", group: "Views", run: () => onNavigate("library") },
+    { label: "Presets — Chains & templates vault", group: "Views", run: () => onNavigate("presets") },
     { label: "AI Assistant — Nastor Copilot", group: "Views", run: () => onNavigate("assistant") },
     { label: "Lyrics — Vocal hooks & isiZulu chants", group: "Views", run: () => onNavigate("lyrics") },
     { label: "Prompts — Production prompt desk", group: "Views", run: () => onNavigate("prompts") },
+    { label: "Cover Art — Lukulu release prompt builder", group: "Views", run: () => onNavigate("coverart") },
+    { label: "Calendar — Production schedule", group: "Views", run: () => onNavigate("calendar") },
     { label: "Reference — DNA crate comparison", group: "Views", run: () => onNavigate("reference") },
-    { label: "Mastering — Stemz & export pack", group: "Views", run: () => onNavigate("mastering") },
+    { label: "Mastering — Stemz, rubric & export pack", group: "Views", run: () => onNavigate("mastering") },
+    { label: "Plugin Lab — JUCE / HISE DSP blueprints", group: "Views", run: () => onNavigate("plugins") },
+    { label: "Integrations — Google Drive, Gmail & FL Cloud", group: "Views", run: () => onNavigate("integrations") },
+    { label: "Settings — Sound profile & diagnostics", group: "Views", run: () => onNavigate("settings") },
     { label: "Open Copilot drawer", group: "Actions", run: onOpenCopilot },
     { label: "Play / stop pattern loop", group: "Actions", run: onTogglePlay },
+    ...(onOpenPresetModal
+      ? [{ label: "Open Preset Library modal (channel routing & VSTs)", group: "Actions", run: onOpenPresetModal }]
+      : []),
     ...projects.map((p) => ({
       label: `Switch to ${p.title} (${p.bpm} BPM)`,
       group: "Projects",
@@ -52,32 +64,32 @@ export function CommandPalette({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-xl bg-[#1b1511] border border-[#c87a32]/35 shadow-2xl overflow-hidden"
+        className="w-full max-w-lg rounded-none bg-[#141311] border border-[#ff6b2b]/35 shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#f4eae0]/10">
-          <Search size={16} className="text-[#e8863c] shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#f0ece1]/10">
+          <Search size={16} className="text-[#ff6b2b] shrink-0" />
           <input
             autoFocus
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Jump to studio tool, project, or action..."
-            className="flex-1 bg-transparent text-sm text-[#f4eae0] placeholder:text-[#938574] focus:outline-none"
+            className="flex-1 bg-transparent text-sm text-[#f0ece1] placeholder:text-[#938b7f] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="text-[#938574] hover:text-[#f4eae0] cursor-pointer"
+            className="text-[#938b7f] hover:text-[#f0ece1] cursor-pointer"
           >
             <X size={16} />
           </button>
         </div>
 
-        <div className="max-h-80 overflow-y-auto divide-y divide-[#f4eae0]/6">
+        <div className="max-h-80 overflow-y-auto divide-y divide-[#f0ece1]/6">
           {actions.length === 0 ? (
-            <p className="p-5 text-sm text-[#938574] text-center">No matching tools.</p>
+            <p className="p-5 text-sm text-[#938b7f] text-center">No matching tools.</p>
           ) : (
             actions.map((a, idx) => (
               <button
@@ -87,13 +99,13 @@ export function CommandPalette({
                   a.run();
                   onClose();
                 }}
-                className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#e8863c]/12 transition-colors cursor-pointer"
+                className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#ff6b2b]/12 transition-colors cursor-pointer"
               >
                 <div>
-                  <span className="text-sm text-[#f4eae0]">{a.label}</span>
-                  <span className="ml-2 text-[11px] text-[#938574]">{a.group}</span>
+                  <span className="text-sm text-[#f0ece1]">{a.label}</span>
+                  <span className="ml-2 text-[11px] text-[#938b7f]">{a.group}</span>
                 </div>
-                <ArrowRight size={13} className="text-[#938574]" />
+                <ArrowRight size={13} className="text-[#938b7f]" />
               </button>
             ))
           )}
@@ -120,27 +132,27 @@ export function ShortcutsModal({ open, onClose }: { open: boolean; onClose: () =
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-xl bg-[#1b1511] border border-[#c87a32]/35 shadow-2xl p-6 space-y-4"
+        className="w-full max-w-md rounded-none bg-[#141311] border border-[#ff6b2b]/35 shadow-2xl p-6 space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold text-[#f4eae0]">
+          <h2 className="font-display text-lg font-semibold text-[#f0ece1]">
             Keyboard shortcuts
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close shortcuts"
-            className="text-[#938574] hover:text-[#f4eae0] cursor-pointer"
+            className="text-[#938b7f] hover:text-[#f0ece1] cursor-pointer"
           >
             <X size={16} />
           </button>
         </div>
-        <div className="divide-y divide-[#f4eae0]/10">
+        <div className="divide-y divide-[#f0ece1]/10">
           {shortcuts.map((s) => (
             <div key={s.key} className="py-2.5 flex items-center justify-between gap-4 text-sm">
-              <span className="text-[#c3b5a4]">{s.desc}</span>
-              <kbd className="font-mono-tabular text-xs px-2 py-1 rounded bg-[#120d0a] border border-[#f4eae0]/15 text-[#e8863c] shrink-0">
+              <span className="text-[#b8b1a5]">{s.desc}</span>
+              <kbd className="font-mono-tabular text-xs px-2 py-1 rounded bg-[#0e0d0c] border border-[#f0ece1]/15 text-[#ff6b2b] shrink-0">
                 {s.key}
               </kbd>
             </div>

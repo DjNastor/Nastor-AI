@@ -2,56 +2,80 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Nastor AI Studio · Lukulu Recordings Heritage Console Theme
+ * Nastor AI Studio · Variation 1 — Industrial Hardware Console
  * Afro House, Afro-Tech & 3-Step Label from Ladysmith, South Africa
  */
 
 :root {
-  --color-base-dark: #120d0a;
-  --color-rail: #0d0907;
-  --color-canvas-2: #16110e;
-  --color-panel: #1b1511;
-  --color-panel-elevated: #221a15;
-  --color-warm-amber: #e8863c;
-  --color-ochre: #c87a32;
-  --color-earth-red: #8e2b18;
-  --color-oxide-light: #a95f35;
-  --color-muted-gold: #b38b42;
-  --color-vintage-cream: #f4eae0;
-  --color-bone-dim: #c3b5a4;
-  --color-muted: #938574;
-  --color-line: rgba(244, 234, 224, 0.10);
-  --color-line-strong: rgba(244, 234, 224, 0.20);
-  --color-signal: #c9f34a;
+  --bg: #0e0d0c;
+  --surface: #141311;
+  --surface-2: #1b1916;
+  --ink: #f0ece1;
+  --ink-dim: #b8b1a5;
+  --ink-muted: #938b7f;
+  --accent: #ff6b2b;
+  --signal: #d4ff32;
+  --border: rgba(240, 236, 225, 0.12);
+  --border-strong: rgba(240, 236, 225, 0.28);
+  --grid-line: rgba(255, 107, 43, 0.032);
 
-  /* Authentic Zulu traditional geometric textile weave in dark earthy tones */
-  --pattern-african-weave: repeating-conic-gradient(
-    from 0deg at 50% 50%,
-    rgba(200, 122, 50, 0.045) 0deg 30deg,
-    rgba(142, 43, 24, 0.055) 30deg 60deg,
-    rgba(18, 13, 10, 0) 60deg 120deg,
-    rgba(179, 139, 66, 0.035) 120deg 150deg,
-    rgba(200, 122, 50, 0.045) 150deg 180deg,
-    rgba(18, 13, 10, 0) 180deg 360deg
-  );
+  /* Compatibility aliases */
+  --color-base-dark: var(--bg);
+  --color-rail: var(--surface);
+  --color-canvas-2: var(--surface);
+  --color-panel: var(--surface);
+  --color-panel-elevated: var(--surface-2);
+  --color-warm-amber: var(--accent);
+  --color-ochre: #e85f23;
+  --color-earth-red: #b83b24;
+  --color-oxide-light: #c8643a;
+  --color-muted-gold: #c9a14a;
+  --color-vintage-cream: var(--ink);
+  --color-bone-dim: var(--ink-dim);
+  --color-muted: var(--ink-muted);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-signal: var(--signal);
 
-  /* Micro-tactile vinyl groove & rough fiber grain */
-  --texture-analog-grain:
-    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    radial-gradient(circle at 30% 20%, rgba(0, 0, 0, 0.35) 1px, transparent 1px);
-  --texture-grain-size: 4px 4px, 3px 3px;
+  --font-display: "Syne", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
 
-  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+:root[data-theme="midnight"] {
+  --bg: #090d16;
+  --surface: #0f1522;
+  --surface-2: #161f32;
+  --ink: #edf4ff;
+  --ink-dim: #a9b8cf;
+  --ink-muted: #8293ae;
+  --accent: #38bdf8;
+  --signal: #4ade80;
+  --border: rgba(237, 244, 255, 0.12);
+  --border-strong: rgba(237, 244, 255, 0.26);
+  --grid-line: rgba(56, 189, 248, 0.035);
+}
+
+:root[data-theme="neon"] {
+  --bg: #0c0713;
+  --surface: #130c1f;
+  --surface-2: #1b122b;
+  --ink: #f5efff;
+  --ink-dim: #c1b1d8;
+  --ink-muted: #9685b3;
+  --accent: #c084fc;
+  --signal: #2dd4bf;
+  --border: rgba(245, 239, 255, 0.12);
+  --border-strong: rgba(245, 239, 255, 0.26);
+  --grid-line: rgba(192, 132, 252, 0.04);
 }
 
 @layer base {
   html,
   body {
-    background-color: var(--color-base-dark);
-    color: var(--color-vintage-cream);
-    font-family: var(--font-sans);
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-mono);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     min-height: 100%;
@@ -59,24 +83,16 @@
 
   body {
     background-image:
-      linear-gradient(180deg, rgba(18, 13, 10, 0.86) 0%, rgba(18, 13, 10, 0.96) 100%),
-      var(--texture-analog-grain),
-      var(--pattern-african-weave);
-    background-size: 100% 100%, var(--texture-grain-size), 44px 44px;
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 32px 32px;
     background-attachment: fixed;
     position: relative;
-    letter-spacing: 0.008em;
   }
 
-  /* Raw analog canvas fiber noise veil */
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    opacity: 0.028;
-    pointer-events: none;
-    z-index: 60;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  ::selection {
+    background: var(--accent);
+    color: var(--bg);
   }
 
   h1,
@@ -92,7 +108,7 @@
   input,
   select,
   textarea {
-    outline-color: var(--color-warm-amber);
+    outline-color: var(--accent);
   }
 
   button:focus-visible,
@@ -100,13 +116,13 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid var(--color-warm-amber);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(200, 122, 50, 0.35) rgba(18, 13, 10, 0.4);
+    scrollbar-color: var(--border-strong) var(--surface);
   }
 }
 
@@ -120,67 +136,71 @@
 }
 
 .studio-surface {
-  background-color: var(--color-panel);
-  border: 1px solid var(--color-line);
+  background-color: var(--surface);
+  border: 1px solid var(--border-strong);
 }
 
 .studio-surface-warm {
-  background: linear-gradient(155deg, rgba(35, 25, 19, 0.96) 0%, rgba(22, 16, 12, 0.98) 100%);
-  border: 1px solid rgba(200, 122, 50, 0.22);
+  background-color: var(--surface-2);
+  border: 1px solid var(--border-strong);
 }
 
 .studio-rail {
-  background: linear-gradient(180deg, rgba(16, 11, 8, 0.98) 0%, rgba(12, 9, 7, 0.99) 100%);
-  border-right: 1px solid rgba(200, 122, 50, 0.18);
+  background-color: var(--surface);
+  border-right: 1px solid var(--border-strong);
 }
 
 .studio-header {
-  background: rgba(18, 13, 10, 0.88);
-  border-bottom: 1px solid rgba(200, 122, 50, 0.22);
-  backdrop-filter: blur(12px);
+  background-color: var(--surface);
+  border-bottom: 2px solid var(--border-strong);
+}
+
+.studio-panel-recess {
+  background-color: #000000;
+  border: 1px solid var(--border);
 }
 
 .vinyl-ring-texture {
   background-image: repeating-radial-gradient(
     circle at 50% 50%,
-    rgba(244, 234, 224, 0.03) 0px,
-    rgba(244, 234, 224, 0.03) 1px,
+    rgba(240, 236, 225, 0.035) 0px,
+    rgba(240, 236, 225, 0.035) 1px,
     transparent 1px,
     transparent 4px
   );
 }
 
-/* Range input styled for analog faders & swing control */
+/* Range input styled as sharp industrial console faders */
 input[type="range"].studio-slider {
   -webkit-appearance: none;
   appearance: none;
-  background: rgba(244, 234, 224, 0.12);
-  height: 4px;
-  border-radius: 999px;
+  background: var(--border-strong);
+  height: 3px;
+  border-radius: 0px;
 }
 
 input[type="range"].studio-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 999px;
-  background: var(--color-warm-amber);
-  border: 2px solid var(--color-base-dark);
+  width: 12px;
+  height: 16px;
+  border-radius: 0px;
+  background: var(--accent);
+  border: 1px solid var(--bg);
   cursor: pointer;
   transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 input[type="range"].studio-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.15);
+  transform: scale(1.1);
 }
 
 input[type="range"].studio-slider::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border-radius: 999px;
-  background: var(--color-warm-amber);
-  border: 2px solid var(--color-base-dark);
+  width: 12px;
+  height: 16px;
+  border-radius: 0px;
+  background: var(--accent);
+  border: 1px solid var(--bg);
   cursor: pointer;
 }
 

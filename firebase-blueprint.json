@@ -1,0 +1,201 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated producer account details isolated from other users.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "studioRole": { "type": "string", "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "updatedAt"]
+    },
+    "SoundProfile": {
+      "title": "SoundProfile",
+      "description": "User-controlled personal sound identity and production preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "producerName": { "type": "string", "maxLength": 100 },
+        "preferredGenres": { "type": "array", "description": "Up to 8 genres." },
+        "targetBpmMin": { "type": "number" },
+        "targetBpmMax": { "type": "number" },
+        "preferredKeys": { "type": "string", "maxLength": 200 },
+        "signatureInstruments": { "type": "string", "maxLength": 500 },
+        "mixingNotes": { "type": "string", "maxLength": 1200 },
+        "avoidanceNotes": { "type": "string", "maxLength": 600 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "producerName", "targetBpmMin", "targetBpmMax", "updatedAt"]
+    },
+    "StudioProject": {
+      "title": "StudioProject",
+      "description": "Compact music production project record stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "catalog": { "type": "string", "maxLength": 100 },
+        "genre": { "type": "string", "enum": ["Afro House", "Afro-Tech", "3-Step"] },
+        "bpm": { "type": "number" },
+        "musicalKey": { "type": "string", "maxLength": 40 },
+        "length": { "type": "string", "maxLength": 16 },
+        "durationSec": { "type": "number" },
+        "goal": { "type": "string", "maxLength": 120 },
+        "sourceName": { "type": "string", "maxLength": 200 },
+        "sourceType": { "type": "string", "enum": ["MP3", "WAV", "FLP", "STEMS"] },
+        "headroomDb": { "type": "number" },
+        "dynamicsLu": { "type": "number" },
+        "phaseValue": { "type": "number" },
+        "rightsConfirmed": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "catalog",
+        "genre",
+        "bpm",
+        "musicalKey",
+        "length",
+        "durationSec",
+        "goal",
+        "sourceName",
+        "sourceType",
+        "headroomDb",
+        "dynamicsLu",
+        "phaseValue",
+        "rightsConfirmed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CalendarEvent": {
+      "title": "CalendarEvent",
+      "description": "Production schedule item linked to a music project.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "eventType": { "type": "string", "enum": ["Session", "Mix", "Master", "Release", "Collab", "Task"] },
+        "date": { "type": "string", "maxLength": 20 },
+        "time": { "type": "string", "maxLength": 20 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "projectTitle": { "type": "string", "maxLength": 140 },
+        "notes": { "type": "string", "maxLength": 800 },
+        "status": { "type": "string", "enum": ["Planned", "In Progress", "Done"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "eventType", "date", "status", "createdAt", "updatedAt"]
+    },
+    "PresetItem": {
+      "title": "PresetItem",
+      "description": "User preset and FL Studio template metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "category": { "type": "string", "enum": ["Synth", "Drums", "Mix Chain", "Mastering", "Template", "Effect"] },
+        "targetPlugin": { "type": "string", "maxLength": 120 },
+        "genre": { "type": "string", "maxLength": 60 },
+        "musicalKey": { "type": "string", "maxLength": 40 },
+        "bpm": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "category", "targetPlugin", "createdAt", "updatedAt"]
+    },
+    "CoverPrompt": {
+      "title": "CoverPrompt",
+      "description": "Saved creative art direction prompt for a release.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "format": { "type": "string", "maxLength": 60 },
+        "genre": { "type": "string", "maxLength": 60 },
+        "mood": { "type": "string", "maxLength": 120 },
+        "palette": { "type": "string", "maxLength": 120 },
+        "aspectRatio": { "type": "string", "maxLength": 20 },
+        "promptText": { "type": "string", "maxLength": 2000 },
+        "projectTitle": { "type": "string", "maxLength": 140 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "format", "promptText", "createdAt"]
+    },
+    "LyricDraft": {
+      "title": "LyricDraft",
+      "description": "Generated vocal hook, verse, and chant sketch.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 140 },
+        "language": { "type": "string", "maxLength": 80 },
+        "mood": { "type": "string", "maxLength": 120 },
+        "hooks": { "type": "array" },
+        "verse": { "type": "array" },
+        "chant": { "type": "string", "maxLength": 600 },
+        "deliveryNotes": { "type": "string", "maxLength": 600 },
+        "vocalChain": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "language", "createdAt"]
+    },
+    "PromptRecipe": {
+      "title": "PromptRecipe",
+      "description": "Reusable sound design or arrangement prompt recipe.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 140 },
+        "category": { "type": "string", "maxLength": 60 },
+        "prompt": { "type": "string", "maxLength": 2000 },
+        "breakdown": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "category", "prompt", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/profile": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only PII profile record."
+    },
+    "/users/{userId}/soundProfile/current": {
+      "schema": { "$ref": "#/entities/SoundProfile" },
+      "description": "Owner-only personal sound profile document."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/StudioProject" },
+      "description": "Producer's cloud-synced project metadata."
+    },
+    "/users/{userId}/calendarEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/CalendarEvent" },
+      "description": "Production calendar events and release milestones."
+    },
+    "/users/{userId}/presets/{presetId}": {
+      "schema": { "$ref": "#/entities/PresetItem" },
+      "description": "Preset and template metadata library."
+    },
+    "/users/{userId}/coverPrompts/{promptId}": {
+      "schema": { "$ref": "#/entities/CoverPrompt" },
+      "description": "Cover art and visual direction prompts."
+    },
+    "/users/{userId}/lyricsDrafts/{draftId}": {
+      "schema": { "$ref": "#/entities/LyricDraft" },
+      "description": "Saved vocal lyric and mantra drafts."
+    },
+    "/users/{userId}/promptRecipes/{recipeId}": {
+      "schema": { "$ref": "#/entities/PromptRecipe" },
+      "description": "Saved production prompt recipes."
+    }
+  }
+}
