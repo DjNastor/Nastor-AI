@@ -2,32 +2,34 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Nastor AI Studio · Variation 1 — Industrial Hardware Console
+ * Nastor AI Studio · Variation 3 — Obsidian Slate Workspace
  * Afro House, Afro-Tech & 3-Step Label from Ladysmith, South Africa
  */
 
 :root {
-  --bg: #0e0d0c;
-  --surface: #141311;
-  --surface-2: #1b1916;
-  --ink: #f0ece1;
-  --ink-dim: #b8b1a5;
-  --ink-muted: #938b7f;
-  --accent: #ff6b2b;
-  --signal: #d4ff32;
-  --border: rgba(240, 236, 225, 0.12);
-  --border-strong: rgba(240, 236, 225, 0.28);
-  --grid-line: rgba(255, 107, 43, 0.032);
+  --bg: #0c0d10;
+  --canvas: #12151b;
+  --surface: #12151b;
+  --surface-2: #181d26;
+  --card: #181d26;
+  --recess: #0f1218;
+  --ink: #e8ecf4;
+  --ink-dim: #a9b3c4;
+  --ink-muted: #8b96a8;
+  --accent: #ff6b35;
+  --signal: #00f2a1;
+  --border: rgba(232, 236, 244, 0.08);
+  --border-strong: rgba(232, 236, 244, 0.16);
 
   /* Compatibility aliases */
   --color-base-dark: var(--bg);
-  --color-rail: var(--surface);
-  --color-canvas-2: var(--surface);
-  --color-panel: var(--surface);
+  --color-rail: var(--canvas);
+  --color-canvas-2: var(--canvas);
+  --color-panel: var(--card);
   --color-panel-elevated: var(--surface-2);
   --color-warm-amber: var(--accent);
-  --color-ochre: #e85f23;
-  --color-earth-red: #b83b24;
+  --color-ochre: #ff804f;
+  --color-earth-red: #8e2b18;
   --color-oxide-light: #c8643a;
   --color-muted-gold: #c9a14a;
   --color-vintage-cream: var(--ink);
@@ -37,37 +39,41 @@
   --color-line-strong: var(--border-strong);
   --color-signal: var(--signal);
 
-  --font-display: "Syne", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 :root[data-theme="midnight"] {
-  --bg: #090d16;
-  --surface: #0f1522;
-  --surface-2: #161f32;
+  --bg: #080c14;
+  --canvas: #0e1420;
+  --surface: #0e1420;
+  --surface-2: #151f30;
+  --card: #151f30;
+  --recess: #0a0f18;
   --ink: #edf4ff;
   --ink-dim: #a9b8cf;
   --ink-muted: #8293ae;
   --accent: #38bdf8;
   --signal: #4ade80;
-  --border: rgba(237, 244, 255, 0.12);
-  --border-strong: rgba(237, 244, 255, 0.26);
-  --grid-line: rgba(56, 189, 248, 0.035);
+  --border: rgba(237, 244, 255, 0.1);
+  --border-strong: rgba(237, 244, 255, 0.2);
 }
 
 :root[data-theme="neon"] {
-  --bg: #0c0713;
-  --surface: #130c1f;
-  --surface-2: #1b122b;
+  --bg: #0b0712;
+  --canvas: #120c1d;
+  --surface: #120c1d;
+  --surface-2: #1a122a;
+  --card: #1a122a;
+  --recess: #0d0815;
   --ink: #f5efff;
   --ink-dim: #c1b1d8;
   --ink-muted: #9685b3;
   --accent: #c084fc;
   --signal: #2dd4bf;
-  --border: rgba(245, 239, 255, 0.12);
-  --border-strong: rgba(245, 239, 255, 0.26);
-  --grid-line: rgba(192, 132, 252, 0.04);
+  --border: rgba(245, 239, 255, 0.1);
+  --border-strong: rgba(245, 239, 255, 0.22);
 }
 
 @layer base {
@@ -75,18 +81,13 @@
   body {
     background-color: var(--bg);
     color: var(--ink);
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     min-height: 100%;
   }
 
   body {
-    background-image:
-      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-    background-size: 32px 32px;
-    background-attachment: fixed;
     position: relative;
   }
 
@@ -122,7 +123,7 @@
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: var(--border-strong) var(--surface);
+    scrollbar-color: var(--border-strong) var(--canvas);
   }
 }
 
@@ -136,71 +137,75 @@
 }
 
 .studio-surface {
-  background-color: var(--surface);
-  border: 1px solid var(--border-strong);
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
 }
 
 .studio-surface-warm {
-  background-color: var(--surface-2);
-  border: 1px solid var(--border-strong);
+  background-color: var(--canvas);
+  border: 1px solid var(--border);
+  border-radius: 6px;
 }
 
 .studio-rail {
-  background-color: var(--surface);
-  border-right: 1px solid var(--border-strong);
+  background-color: var(--canvas);
+  border-right: 1px solid var(--border);
 }
 
 .studio-header {
-  background-color: var(--surface);
-  border-bottom: 2px solid var(--border-strong);
+  background-color: color-mix(in srgb, var(--canvas) 88%, transparent);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px);
 }
 
 .studio-panel-recess {
-  background-color: #000000;
+  background-color: var(--recess);
   border: 1px solid var(--border);
+  border-radius: 4px;
 }
 
 .vinyl-ring-texture {
   background-image: repeating-radial-gradient(
     circle at 50% 50%,
-    rgba(240, 236, 225, 0.035) 0px,
-    rgba(240, 236, 225, 0.035) 1px,
+    rgba(232, 236, 244, 0.03) 0px,
+    rgba(232, 236, 244, 0.03) 1px,
     transparent 1px,
     transparent 4px
   );
 }
 
-/* Range input styled as sharp industrial console faders */
+/* Range input styled as sleek precision slate sliders */
 input[type="range"].studio-slider {
   -webkit-appearance: none;
   appearance: none;
   background: var(--border-strong);
   height: 3px;
-  border-radius: 0px;
+  border-radius: 9999px;
 }
 
 input[type="range"].studio-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 12px;
-  height: 16px;
-  border-radius: 0px;
+  height: 12px;
+  border-radius: 9999px;
   background: var(--accent);
-  border: 1px solid var(--bg);
+  border: 2px solid var(--bg);
   cursor: pointer;
   transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 input[type="range"].studio-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.1);
+  transform: scale(1.15);
 }
 
 input[type="range"].studio-slider::-moz-range-thumb {
   width: 12px;
-  height: 16px;
-  border-radius: 0px;
+  height: 12px;
+  border-radius: 9999px;
   background: var(--accent);
-  border: 1px solid var(--bg);
+  border: 2px solid var(--bg);
   cursor: pointer;
 }
 

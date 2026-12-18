@@ -20,8 +20,8 @@ export function AuthGate({
   if (isChecking) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="flex items-center gap-3 text-sm text-[#b8b1a5]">
-          <Loader2 size={18} className="animate-spin text-[#ff6b2b]" />
+        <div className="flex items-center gap-3 text-sm text-[#a9b3c4]">
+          <Loader2 size={18} className="animate-spin text-[#ff6b35]" />
           <span>Opening Nastor AI Studio...</span>
         </div>
       </div>
@@ -30,7 +30,7 @@ export function AuthGate({
 
   return (
     <div className="min-h-screen flex items-center justify-center p-6">
-      <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 rounded-none overflow-hidden border border-[#ff6b2b]/28 bg-[#18120e] shadow-2xl">
+      <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 rounded-[4px] overflow-hidden border border-[#ff6b35]/28 bg-[#18120e] shadow-2xl">
         {/* Visual column */}
         <div className="md:col-span-5 relative min-h-[240px] flex flex-col justify-end p-6">
           <img
@@ -39,10 +39,10 @@ export function AuthGate({
             referrerPolicy="no-referrer"
             className="absolute inset-0 w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0e0d0c] via-[#0e0d0c]/65 to-[#0e0d0c]/20" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0c0d10] via-[#0c0d10]/65 to-[#0c0d10]/20" />
           <div className="relative z-10 space-y-2">
             <BrandMark />
-            <p className="text-xs text-[#b8b1a5] leading-relaxed">
+            <p className="text-xs text-[#a9b3c4] leading-relaxed">
               Afro House, Afro-Tech & 3-Step production command centre · Lukulu Recordings, Ladysmith.
             </p>
           </div>
@@ -51,36 +51,36 @@ export function AuthGate({
         {/* Connect column */}
         <div className="md:col-span-7 p-7 sm:p-9 flex flex-col justify-center space-y-6">
           <div className="space-y-2">
-            <p className="text-xs font-medium text-[#ff6b2b]">Studio sign-in</p>
-            <h1 className="font-display text-3xl font-semibold text-[#f0ece1] tracking-tight leading-tight">
+            <p className="text-xs font-medium text-[#ff6b35]">Studio sign-in</p>
+            <h1 className="font-display text-3xl font-semibold text-[#e8ecf4] tracking-tight leading-tight">
               Connect your studio account
             </h1>
-            <p className="text-sm text-[#b8b1a5] leading-relaxed">
+            <p className="text-sm text-[#a9b3c4] leading-relaxed">
               Sign in with Google to sync projects, calendars, presets, and sound profiles in Firestore, back up stems and manifests to Google Drive, and manage studio emails through Gmail with your explicit permission.
             </p>
           </div>
 
-          <ul className="space-y-2.5 text-xs text-[#b8b1a5]">
+          <ul className="space-y-2.5 text-xs text-[#a9b3c4]">
             <li className="flex items-center gap-2.5">
-              <Cloud size={15} className="text-[#ff6b2b] shrink-0" />
+              <Cloud size={15} className="text-[#ff6b35] shrink-0" />
               Cloud-synced projects, sound profile, presets & calendar via Firestore
             </li>
             <li className="flex items-center gap-2.5">
-              <HardDrive size={15} className="text-[#ff6b2b] shrink-0" />
+              <HardDrive size={15} className="text-[#ff6b35] shrink-0" />
               Google Drive browser and manual project backup uploads
             </li>
             <li className="flex items-center gap-2.5">
-              <Mail size={15} className="text-[#ff6b2b] shrink-0" />
+              <Mail size={15} className="text-[#ff6b35] shrink-0" />
               Gmail inbox view and confirmed release/collaboration sends
             </li>
             <li className="flex items-center gap-2.5">
-              <ShieldCheck size={15} className="text-[#d4ff32] shrink-0" />
+              <ShieldCheck size={15} className="text-[#00f2a1] shrink-0" />
               Access tokens remain in memory only; every send or delete requires confirmation
             </li>
           </ul>
 
           {notice && (
-            <div className="rounded-none border border-[#b83b24] bg-[#b83b24]/20 px-4 py-2.5 text-xs text-[#f0ece1]">
+            <div className="rounded-[4px] border border-[#8e2b18] bg-[#8e2b18]/20 px-4 py-2.5 text-xs text-[#e8ecf4]">
               {notice}
             </div>
           )}
@@ -91,7 +91,7 @@ export function AuthGate({
               type="button"
               onClick={onSignIn}
               disabled={isSigningIn}
-              className="inline-flex items-center gap-3 px-5 py-2.5 rounded-none bg-white text-[#1f1f1f] hover:bg-[#f2f2f2] font-medium text-sm shadow transition-colors cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-3 px-5 py-2.5 rounded-[4px] bg-white text-[#1f1f1f] hover:bg-[#f2f2f2] font-medium text-sm shadow transition-colors cursor-pointer disabled:opacity-60"
             >
               <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
                 <path
@@ -117,7 +117,7 @@ export function AuthGate({
             <button
               type="button"
               onClick={onContinueLocal}
-              className="px-4 py-2.5 rounded-none text-xs font-medium text-[#b8b1a5] hover:text-[#f0ece1] hover:bg-[#f0ece1]/8 transition-colors cursor-pointer"
+              className="px-4 py-2.5 rounded-[4px] text-xs font-medium text-[#a9b3c4] hover:text-[#e8ecf4] hover:bg-[#e8ecf4]/8 transition-colors cursor-pointer"
             >
               Work offline locally
             </button>

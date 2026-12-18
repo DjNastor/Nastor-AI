@@ -17,6 +17,7 @@ import {
   StudioProject,
 } from "../types/studio";
 import { analyzeLocalAudioFile, audioEngine, formatTime } from "../lib/audioEngine";
+import { LocalFolderScanner } from "./LocalFolderScanner";
 
 interface ProjectsViewProps {
   projects: StudioProject[];
@@ -35,6 +36,7 @@ interface ProjectsViewProps {
   auditError: string | null;
   auditResult: AuditResult | null;
   onOpenStudio: () => void;
+  catalogPrefix?: string;
 }
 
 export function ProjectsView({
@@ -48,6 +50,7 @@ export function ProjectsView({
   auditError,
   auditResult,
   onOpenStudio,
+  catalogPrefix,
 }: ProjectsViewProps) {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const memoRef = useRef<HTMLInputElement | null>(null);
@@ -186,8 +189,8 @@ export function ProjectsView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs text-[#b8b1a5] mb-1">Session manager · Saved locally</p>
-          <h1 className="font-display text-3xl font-semibold text-[#f0ece1] tracking-tight">
+          <p className="text-xs text-[#a9b3c4] mb-1">Session manager · Saved locally</p>
+          <h1 className="font-display text-3xl font-semibold text-[#e8ecf4] tracking-tight">
             Projects & source ingest
           </h1>
         </div>
@@ -196,7 +199,7 @@ export function ProjectsView({
             type="button"
             onClick={() => memoRef.current?.click()}
             disabled={transcribing}
-            className="px-3.5 py-2 rounded-none bg-[#f0ece1]/10 text-[#f0ece1] hover:bg-[#f0ece1]/18 font-medium text-xs inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+            className="px-3.5 py-2 rounded-[4px] bg-[#e8ecf4]/10 text-[#e8ecf4] hover:bg-[#e8ecf4]/18 font-medium text-xs inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
           >
             {transcribing ? <Loader2 size={14} className="animate-spin" /> : <Mic size={14} />}
             {transcribing ? "Transcribing..." : "Transcribe memo"}
@@ -216,7 +219,7 @@ export function ProjectsView({
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
-            className="px-4 py-2 rounded-none bg-[#ff6b2b] text-[#0e0d0c] font-semibold text-sm inline-flex items-center gap-2 hover:bg-[#ff7f45] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+            className="px-4 py-2 rounded-[4px] bg-[#ff6b35] text-[#0c0d10] font-semibold text-sm inline-flex items-center gap-2 hover:bg-[#ff804f] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
           >
             {uploading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
             {uploading ? "Analyzing..." : "Upload source"}
@@ -236,9 +239,9 @@ export function ProjectsView({
       </div>
 
       {(transcript || transcriptError) && (
-        <div className={`rounded-none p-4 text-xs space-y-1.5 border ${transcriptError ? "border-[#b83b24] bg-[#b83b24]/20 text-[#f0ece1]" : "border-[#ff6b2b]/35 bg-[#141311] text-[#f0ece1]"}`}>
+        <div className={`rounded-[4px] p-4 text-xs space-y-1.5 border ${transcriptError ? "border-[#8e2b18] bg-[#8e2b18]/20 text-[#e8ecf4]" : "border-[#ff6b35]/35 bg-[#12151b] text-[#e8ecf4]"}`}>
           <div className="flex items-center justify-between gap-2">
-            <span className="font-semibold text-[#ff6b2b]">
+            <span className="font-semibold text-[#ff6b35]">
               {transcriptError ? "Voice memo transcription error" : "Voice memo transcript (isiZulu + English)"}
             </span>
             <button
@@ -247,7 +250,7 @@ export function ProjectsView({
                 setTranscript(null);
                 setTranscriptError(null);
               }}
-              className="text-[#938b7f] hover:text-[#f0ece1] cursor-pointer"
+              className="text-[#8b96a8] hover:text-[#e8ecf4] cursor-pointer"
             >
               Dismiss
             </button>
@@ -265,34 +268,34 @@ export function ProjectsView({
             const f = e.dataTransfer.files?.[0];
             if (f) handleFile(f);
           }}
-          className="lg:col-span-7 studio-surface-warm rounded-none p-6 flex flex-col justify-between gap-4 border-dashed border-[#ff6b2b]/40"
+          className="lg:col-span-7 studio-surface-warm rounded-[4px] p-6 flex flex-col justify-between gap-4 border-dashed border-[#ff6b35]/40"
         >
           <div className="flex items-start gap-4">
-            <div className="h-11 w-11 rounded-none bg-[#ff6b2b]/15 text-[#ff6b2b] flex items-center justify-center shrink-0">
+            <div className="h-11 w-11 rounded-[4px] bg-[#ff6b35]/15 text-[#ff6b35] flex items-center justify-center shrink-0">
               <FileAudio size={20} />
             </div>
             <div className="space-y-1">
-              <h2 className="font-display text-lg font-semibold text-[#f0ece1]">
+              <h2 className="font-display text-lg font-semibold text-[#e8ecf4]">
                 Drop MP3, WAV, FLP, or stem ZIP
               </h2>
-              <p className="text-sm text-[#b8b1a5] leading-relaxed">
+              <p className="text-sm text-[#a9b3c4] leading-relaxed">
                 Audio files are decoded locally inside your browser to measure real duration, peak dBFS, crest dynamics, and waveform energy. Original files are never overwritten.
               </p>
             </div>
           </div>
 
-          <label className="flex items-center gap-2.5 text-xs text-[#b8b1a5] cursor-pointer">
+          <label className="flex items-center gap-2.5 text-xs text-[#a9b3c4] cursor-pointer">
             <input
               type="checkbox"
               checked={rightsChecked}
               onChange={(e) => setRightsChecked(e.target.checked)}
-              className="accent-[#ff6b2b] h-4 w-4"
+              className="accent-[#ff6b35] h-4 w-4"
             />
             I confirm I own, license, or have permission to remix or process this source.
           </label>
 
           {uploadNote && (
-            <p className="text-xs font-mono-tabular text-[#d4ff32] bg-[#0e0d0c]/80 border border-[#d4ff32]/25 rounded-none px-3 py-2">
+            <p className="text-xs font-mono-tabular text-[#00f2a1] bg-[#0c0d10]/80 border border-[#00f2a1]/25 rounded-[4px] px-3 py-2">
               {uploadNote}
             </p>
           )}
@@ -300,9 +303,9 @@ export function ProjectsView({
 
         <form
           onSubmit={handleCreateQuickProject}
-          className="lg:col-span-5 studio-surface rounded-none p-6 space-y-4"
+          className="lg:col-span-5 studio-surface rounded-[4px] p-6 space-y-4"
         >
-          <h2 className="font-display text-lg font-semibold text-[#f0ece1]">
+          <h2 className="font-display text-lg font-semibold text-[#e8ecf4]">
             New session brief
           </h2>
           <div className="space-y-3">
@@ -311,13 +314,13 @@ export function ProjectsView({
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               placeholder="Track title (e.g. Tugela Sunset)"
-              className="w-full bg-[#0e0d0c] border border-[#f0ece1]/12 rounded-none px-3 py-2 text-sm text-[#f0ece1] placeholder:text-[#938b7f] focus:border-[#ff6b2b] focus:outline-none"
+              className="w-full bg-[#0c0d10] border border-[#e8ecf4]/12 rounded-[4px] px-3 py-2 text-sm text-[#e8ecf4] placeholder:text-[#8b96a8] focus:border-[#ff6b35] focus:outline-none"
             />
             <div className="grid grid-cols-3 gap-2">
               <select
                 value={newGenre}
                 onChange={(e) => setNewGenre(e.target.value as typeof newGenre)}
-                className="bg-[#0e0d0c] border border-[#f0ece1]/12 rounded-none px-2 py-2 text-xs text-[#f0ece1]"
+                className="bg-[#0c0d10] border border-[#e8ecf4]/12 rounded-[4px] px-2 py-2 text-xs text-[#e8ecf4]"
               >
                 <option>Afro House</option>
                 <option>Afro-Tech</option>
@@ -329,14 +332,14 @@ export function ProjectsView({
                 max={145}
                 value={newBpm}
                 onChange={(e) => setNewBpm(Number(e.target.value))}
-                className="bg-[#0e0d0c] border border-[#f0ece1]/12 rounded-none px-2.5 py-2 text-xs font-mono-tabular text-[#f0ece1]"
+                className="bg-[#0c0d10] border border-[#e8ecf4]/12 rounded-[4px] px-2.5 py-2 text-xs font-mono-tabular text-[#e8ecf4]"
                 aria-label="BPM"
               />
               <input
                 type="text"
                 value={newKey}
                 onChange={(e) => setNewKey(e.target.value)}
-                className="bg-[#0e0d0c] border border-[#f0ece1]/12 rounded-none px-2.5 py-2 text-xs text-[#f0ece1]"
+                className="bg-[#0c0d10] border border-[#e8ecf4]/12 rounded-[4px] px-2.5 py-2 text-xs text-[#e8ecf4]"
                 aria-label="Musical Key"
               />
             </div>
@@ -344,7 +347,7 @@ export function ProjectsView({
           <button
             type="submit"
             disabled={!newTitle.trim()}
-            className="w-full py-2 rounded-none bg-[#f0ece1]/10 text-[#f0ece1] hover:bg-[#ff6b2b] hover:text-[#0e0d0c] text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-40 cursor-pointer"
+            className="w-full py-2 rounded-[4px] bg-[#e8ecf4]/10 text-[#e8ecf4] hover:bg-[#ff6b35] hover:text-[#0c0d10] text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-40 cursor-pointer"
           >
             <Plus size={15} />
             Create project
@@ -359,8 +362,8 @@ export function ProjectsView({
           return (
             <article
               key={p.id}
-              className={`studio-surface rounded-none overflow-hidden flex flex-col justify-between transition-colors ${
-                isActive ? "border-[#ff6b2b]/70" : "hover:border-[#f0ece1]/25"
+              className={`studio-surface rounded-[4px] overflow-hidden flex flex-col justify-between transition-colors ${
+                isActive ? "border-[#ff6b35]/70" : "hover:border-[#e8ecf4]/25"
               }`}
             >
               <div>
@@ -373,41 +376,41 @@ export function ProjectsView({
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="flex flex-col items-center gap-2 text-[#ff6b2b]/70">
+                    <div className="flex flex-col items-center gap-2 text-[#ff6b35]/70">
                       <Disc3 size={34} strokeWidth={1.5} />
-                      <span className="font-mono-tabular text-xs text-[#b8b1a5]">{p.sourceType}</span>
+                      <span className="font-mono-tabular text-xs text-[#a9b3c4]">{p.sourceType}</span>
                     </div>
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0e0d0c]/90 via-transparent to-transparent" />
-                  <span className="absolute bottom-3 left-4 text-xs text-[#f0ece1]/90 font-mono-tabular">
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0c0d10]/90 via-transparent to-transparent" />
+                  <span className="absolute bottom-3 left-4 text-xs text-[#e8ecf4]/90 font-mono-tabular">
                     {p.bpm} BPM · {p.musicalKey} · {p.length}
                   </span>
                 </div>
 
                 <div className="p-5 space-y-1.5">
-                  <p className="text-xs text-[#938b7f]">
+                  <p className="text-xs text-[#8b96a8]">
                     {p.catalog} · {p.genre}
                   </p>
-                  <h3 className="font-display text-xl font-semibold text-[#f0ece1] truncate">
+                  <h3 className="font-display text-xl font-semibold text-[#e8ecf4] truncate">
                     {p.title}
                   </h3>
-                  <p className="text-xs text-[#b8b1a5] truncate">
+                  <p className="text-xs text-[#a9b3c4] truncate">
                     {p.sourceName} · {p.updatedAt}
                   </p>
                 </div>
               </div>
 
-              <div className="px-5 py-3.5 border-t border-[#f0ece1]/10 flex items-center justify-between gap-2">
+              <div className="px-5 py-3.5 border-t border-[#e8ecf4]/10 flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     onSelectProject(p.id);
                     onOpenStudio();
                   }}
-                  className={`px-3 py-1.5 rounded-none text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-[4px] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
                     isActive
-                      ? "bg-[#ff6b2b] text-[#0e0d0c]"
-                      : "bg-[#f0ece1]/10 text-[#f0ece1] hover:bg-[#ff6b2b] hover:text-[#0e0d0c]"
+                      ? "bg-[#ff6b35] text-[#0c0d10]"
+                      : "bg-[#e8ecf4]/10 text-[#e8ecf4] hover:bg-[#ff6b35] hover:text-[#0c0d10]"
                   }`}
                 >
                   {isActive && <Check size={13} />}
@@ -419,7 +422,7 @@ export function ProjectsView({
                     type="button"
                     onClick={() => onDeleteProject(p.id)}
                     aria-label={`Delete ${p.title}`}
-                    className="h-7 w-7 rounded text-[#938b7f] hover:text-[#f0ece1] hover:bg-[#b83b24]/50 flex items-center justify-center cursor-pointer"
+                    className="h-7 w-7 rounded text-[#8b96a8] hover:text-[#e8ecf4] hover:bg-[#8e2b18]/50 flex items-center justify-center cursor-pointer"
                   >
                     <Trash2 size={13} />
                   </button>
@@ -431,11 +434,11 @@ export function ProjectsView({
       </div>
 
       {/* AI Session & FLP Audit Panel */}
-      <section className="studio-surface rounded-none p-6 space-y-4">
+      <section className="studio-surface rounded-[4px] p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs text-[#b8b1a5]">Gemini session audit</p>
-            <h2 className="font-display text-xl font-semibold text-[#f0ece1]">
+            <p className="text-xs text-[#a9b3c4]">Gemini session audit</p>
+            <h2 className="font-display text-xl font-semibold text-[#e8ecf4]">
               Audit “{activeProject.title}” before opening the DAW
             </h2>
           </div>
@@ -451,7 +454,7 @@ export function ProjectsView({
                 notes: `Goal: ${activeProject.goal}. Rights confirmed: ${activeProject.rightsConfirmed}.`,
               })
             }
-            className="px-4 py-2 rounded-none bg-[#f0ece1] text-[#0e0d0c] hover:bg-[#ff6b2b] text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+            className="px-4 py-2 rounded-[4px] bg-[#e8ecf4] text-[#0c0d10] hover:bg-[#ff6b35] text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
           >
             {auditLoading ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
             {auditLoading ? "Auditing..." : "Run AI audit"}
@@ -459,39 +462,39 @@ export function ProjectsView({
         </div>
 
         {auditError && (
-          <p className="text-xs text-[#f0ece1] bg-[#b83b24]/25 border border-[#b83b24] rounded-none px-4 py-3">
+          <p className="text-xs text-[#e8ecf4] bg-[#8e2b18]/25 border border-[#8e2b18] rounded-[4px] px-4 py-3">
             {auditError}
           </p>
         )}
 
         {auditResult && (
-          <div className="space-y-4 pt-3 border-t border-[#f0ece1]/10">
-            <p className="text-sm text-[#f0ece1] leading-relaxed">{auditResult.summary}</p>
+          <div className="space-y-4 pt-3 border-t border-[#e8ecf4]/10">
+            <p className="text-sm text-[#e8ecf4] leading-relaxed">{auditResult.summary}</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <h3 className="text-xs font-semibold text-[#ff6b2b]">Next producer moves</h3>
+                <h3 className="text-xs font-semibold text-[#ff6b35]">Next producer moves</h3>
                 <ul className="space-y-2">
                   {auditResult.nextMoves.map((m, idx) => (
-                    <li key={idx} className="text-xs text-[#b8b1a5] border-b border-[#f0ece1]/8 pb-2">
-                      <span className="text-[#f0ece1] font-medium">{idx + 1}. {m.action}</span>
-                      <span className="text-[#938b7f] ml-2">({m.priority})</span>
-                      <p className="mt-0.5 text-[#b8b1a5]">{m.detail}</p>
+                    <li key={idx} className="text-xs text-[#a9b3c4] border-b border-[#e8ecf4]/8 pb-2">
+                      <span className="text-[#e8ecf4] font-medium">{idx + 1}. {m.action}</span>
+                      <span className="text-[#8b96a8] ml-2">({m.priority})</span>
+                      <p className="mt-0.5 text-[#a9b3c4]">{m.detail}</p>
                     </li>
                   ))}
                 </ul>
               </div>
               <div className="space-y-4">
                 <div>
-                  <h3 className="text-xs font-semibold text-[#d4ff32] mb-2">Stem grouping plan</h3>
-                  <ul className="space-y-1 text-xs text-[#b8b1a5]">
+                  <h3 className="text-xs font-semibold text-[#00f2a1] mb-2">Stem grouping plan</h3>
+                  <ul className="space-y-1 text-xs text-[#a9b3c4]">
                     {auditResult.stemPlan.map((s, idx) => (
                       <li key={idx}>· {s}</li>
                     ))}
                   </ul>
                 </div>
                 <div>
-                  <h3 className="text-xs font-semibold text-[#ff6b2b] mb-2">Risk flags</h3>
-                  <ul className="space-y-1 text-xs text-[#b8b1a5]">
+                  <h3 className="text-xs font-semibold text-[#ff6b35] mb-2">Risk flags</h3>
+                  <ul className="space-y-1 text-xs text-[#a9b3c4]">
                     {auditResult.riskFlags.map((r, idx) => (
                       <li key={idx}>· {r}</li>
                     ))}
@@ -502,6 +505,15 @@ export function ProjectsView({
           </div>
         )}
       </section>
+
+      <LocalFolderScanner
+        fallbackWaveform={activeProject.waveform}
+        catalogPrefix={catalogPrefix}
+        onImportProject={(proj) => {
+          onAddProject(proj);
+          onSelectProject(proj.id);
+        }}
+      />
     </div>
   );
 }
@@ -580,8 +592,8 @@ export function LibraryView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs text-[#b8b1a5] mb-1">Find a starting sound</p>
-          <h1 className="font-display text-3xl font-semibold text-[#f0ece1] tracking-tight">
+          <p className="text-xs text-[#a9b3c4] mb-1">Find a starting sound</p>
+          <h1 className="font-display text-3xl font-semibold text-[#e8ecf4] tracking-tight">
             Sound & device library
           </h1>
         </div>
@@ -594,13 +606,13 @@ export function LibraryView({
               if (!e.target.value.trim()) setSmartScores(null);
             }}
             placeholder="Search or describe a vibe..."
-            className="flex-1 sm:w-64 bg-[#0e0d0c] border border-[#f0ece1]/12 rounded-none px-3.5 py-2 text-sm text-[#f0ece1] placeholder:text-[#938b7f] focus:border-[#ff6b2b] focus:outline-none"
+            className="flex-1 sm:w-64 bg-[#0c0d10] border border-[#e8ecf4]/12 rounded-[4px] px-3.5 py-2 text-sm text-[#e8ecf4] placeholder:text-[#8b96a8] focus:border-[#ff6b35] focus:outline-none"
           />
           <button
             type="button"
             onClick={runSmartSearch}
             disabled={smartLoading || !search.trim()}
-            className="px-3.5 py-2 rounded-none bg-[#ff6b2b] text-[#0e0d0c] hover:bg-[#ff7f45] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+            className="px-3.5 py-2 rounded-[4px] bg-[#ff6b35] text-[#0c0d10] hover:bg-[#ff804f] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
           >
             {smartLoading ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
             Smart rank
@@ -609,12 +621,12 @@ export function LibraryView({
       </div>
 
       {smartError && (
-        <p className="text-xs text-[#f0ece1] bg-[#b83b24]/25 border border-[#b83b24] rounded-none px-3 py-2">
+        <p className="text-xs text-[#e8ecf4] bg-[#8e2b18]/25 border border-[#8e2b18] rounded-[4px] px-3 py-2">
           {smartError}
         </p>
       )}
       {smartScores && (
-        <div className="flex items-center justify-between text-xs text-[#d4ff32] bg-[#d4ff32]/10 border border-[#d4ff32]/25 rounded-none px-3 py-2">
+        <div className="flex items-center justify-between text-xs text-[#00f2a1] bg-[#00f2a1]/10 border border-[#00f2a1]/25 rounded-[4px] px-3 py-2">
           <span>Sorted semantically by Gemini embeddings for “{search.trim()}”.</span>
           <button
             type="button"
@@ -627,17 +639,17 @@ export function LibraryView({
       )}
 
       {/* Category tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0ece1]/10 pb-3">
-        <div className="flex items-center gap-1 p-1 rounded-none bg-[#0e0d0c] border border-[#f0ece1]/10">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e8ecf4]/10 pb-3">
+        <div className="flex items-center gap-1 p-1 rounded-[4px] bg-[#0c0d10] border border-[#e8ecf4]/10">
           {(["All", "Sounds", "Devices", "Presets", "Lessons"] as const).map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setCategory(cat)}
-              className={`px-3 py-1.5 rounded-none text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-[4px] text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
                 category === cat
-                  ? "bg-[#ff6b2b] text-[#0e0d0c]"
-                  : "text-[#b8b1a5] hover:text-[#f0ece1]"
+                  ? "bg-[#ff6b35] text-[#0c0d10]"
+                  : "text-[#a9b3c4] hover:text-[#e8ecf4]"
               }`}
             >
               {cat}
@@ -650,7 +662,7 @@ export function LibraryView({
             type="button"
             onClick={() => setCollection("All")}
             className={`px-2 py-1 rounded cursor-pointer ${
-              collection === "All" ? "text-[#ff6b2b] underline underline-offset-4" : "text-[#938b7f] hover:text-[#f0ece1]"
+              collection === "All" ? "text-[#ff6b35] underline underline-offset-4" : "text-[#8b96a8] hover:text-[#e8ecf4]"
             }`}
           >
             All crates
@@ -661,7 +673,7 @@ export function LibraryView({
               type="button"
               onClick={() => setCollection(col)}
               className={`px-2 py-1 rounded whitespace-nowrap cursor-pointer ${
-                collection === col ? "text-[#ff6b2b] underline underline-offset-4" : "text-[#938b7f] hover:text-[#f0ece1]"
+                collection === col ? "text-[#ff6b35] underline underline-offset-4" : "text-[#8b96a8] hover:text-[#e8ecf4]"
               }`}
             >
               {col}
@@ -671,36 +683,36 @@ export function LibraryView({
       </div>
 
       {/* List rows */}
-      <div className="studio-surface rounded-none divide-y divide-[#f0ece1]/10">
+      <div className="studio-surface rounded-[4px] divide-y divide-[#e8ecf4]/10">
         {filtered.length === 0 ? (
-          <div className="p-8 text-center text-sm text-[#938b7f]">
+          <div className="p-8 text-center text-sm text-[#8b96a8]">
             No library items match your current filter. Clear search or choose another crate.
           </div>
         ) : (
           filtered.map((item) => (
             <div
               key={item.id}
-              className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 hover:bg-[#f0ece1]/[0.03] transition-colors"
+              className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 hover:bg-[#e8ecf4]/[0.03] transition-colors"
             >
               <div className="flex items-start gap-4 min-w-0 flex-1">
                 <button
                   type="button"
                   onClick={() => audioEngine.previewHit(item.previewChannel, 0.88, 2)}
                   aria-label={`Preview ${item.title}`}
-                  className="h-10 w-10 rounded-none bg-[#ff6b2b]/15 text-[#ff6b2b] hover:bg-[#ff6b2b] hover:text-[#0e0d0c] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                  className="h-10 w-10 rounded-[4px] bg-[#ff6b35]/15 text-[#ff6b35] hover:bg-[#ff6b35] hover:text-[#0c0d10] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                 >
                   <Volume2 size={17} />
                 </button>
                 <div className="min-w-0 space-y-1">
-                  <p className="text-xs text-[#938b7f]">
+                  <p className="text-xs text-[#8b96a8]">
                     {item.category} · {item.collection}
                     {item.bpm ? ` · ${item.bpm} BPM` : ""}
                     {item.musicalKey ? ` · ${item.musicalKey}` : ""}
                   </p>
-                  <h3 className="font-display text-base font-semibold text-[#f0ece1]">
+                  <h3 className="font-display text-base font-semibold text-[#e8ecf4]">
                     {item.title}
                   </h3>
-                  <p className="text-sm text-[#b8b1a5] max-w-2xl">{item.description}</p>
+                  <p className="text-sm text-[#a9b3c4] max-w-2xl">{item.description}</p>
                 </div>
               </div>
 
@@ -711,7 +723,7 @@ export function LibraryView({
                     `How can I layer "${item.title}" (${item.collection}) into my current track without muddying the midrange?`
                   )
                 }
-                className="px-3 py-1.5 rounded-none text-xs font-medium text-[#f0ece1] bg-[#f0ece1]/8 hover:bg-[#ff6b2b] hover:text-[#0e0d0c] whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-3 py-1.5 rounded-[4px] text-xs font-medium text-[#e8ecf4] bg-[#e8ecf4]/8 hover:bg-[#ff6b35] hover:text-[#0c0d10] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Use with Copilot
               </button>

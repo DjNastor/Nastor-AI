@@ -41,6 +41,7 @@ import {
   PatternChannel,
   PresetItem,
   PromptRecipe,
+  PublishingInfo,
   QueueJob,
   SoundProfile,
   StemFader,
@@ -120,6 +121,20 @@ const DEFAULT_SOUND_PROFILE: SoundProfile = {
   signatureInstruments: "Organic shakers, tuned log drums, warm rimshots, Rhodes stabs, isiZulu vocal chants",
   mixingNotes: "Preserve 65–82% negative space, keep sub below 120 Hz mono, leave -6 dB premaster headroom.",
   avoidanceNotes: "Avoid EDM supersaw drops, busy snare rolls, excessive chord changes, over-compressed master buses.",
+};
+
+const DEFAULT_PUBLISHING_INFO: PublishingInfo = {
+  labelName: "Lukulu Recordings",
+  labelEmail: "lukulurecordings@gmail.com",
+  publishingEmail: "phushiplan@gmail.com",
+  artistEmail: "nastor@expand.co.za",
+  publisherName: "",
+  proOrg: "",
+  ipiNumber: "",
+  catalogPrefix: "LKL",
+  isrcPrefix: "",
+  defaultSplits: "",
+  territoryNotes: "",
 };
 
 const DEFAULT_PRESETS: PresetItem[] = [
@@ -245,6 +260,9 @@ export default function App() {
   );
   const [soundProfile, setSoundProfile] = useState<SoundProfile>(() =>
     loadStored("soundProfile", DEFAULT_SOUND_PROFILE)
+  );
+  const [publishingInfo, setPublishingInfo] = useState<PublishingInfo>(() =>
+    loadStored("publishingInfo", DEFAULT_PUBLISHING_INFO)
   );
 
   const [messages, setMessages] = useState<CopilotMessage[]>(() =>
@@ -391,6 +409,7 @@ export default function App() {
   useEffect(() => saveStored("presets", presets), [presets]);
   useEffect(() => saveStored("coverPrompts", coverPrompts), [coverPrompts]);
   useEffect(() => saveStored("soundProfile", soundProfile), [soundProfile]);
+  useEffect(() => saveStored("publishingInfo", publishingInfo), [publishingInfo]);
   useEffect(() => saveStored("messages", messages), [messages]);
 
   useEffect(() => {
@@ -476,6 +495,7 @@ export default function App() {
         app: "Nastor AI Studio",
         exportedAt: new Date().toISOString(),
         soundProfile,
+        publishingInfo,
         localFolders: { flStudio: flFolder, samplePack: sampleFolder },
         projects: cleanProjects,
         calendarEvents,
@@ -530,6 +550,12 @@ export default function App() {
       }
       if (parsed.soundProfile && typeof parsed.soundProfile === "object") {
         setSoundProfile(parsed.soundProfile as SoundProfile);
+      }
+      if (parsed.publishingInfo && typeof parsed.publishingInfo === "object") {
+        setPublishingInfo({
+          ...DEFAULT_PUBLISHING_INFO,
+          ...(parsed.publishingInfo as Partial<PublishingInfo>),
+        });
       }
       setSyncNotice(null);
     } catch {
@@ -754,12 +780,11 @@ export default function App() {
   const visibleJobs = activeJobsOnly ? jobs.filter((j) => j.status !== "done") : jobs;
   const viewTitle = allNav.find((n) => n.id === view)?.label ?? "Control room";
 
-  const renderNavGroup = (items: typeof primaryNav, startNum = 0) => (
+  const renderNavGroup = (items: typeof primaryNav) => (
     <div className="space-y-0.5">
-      {items.map((item, idx) => {
+      {items.map((item) => {
         const Icon = item.icon;
         const active = view === item.id;
-        const num = String(startNum + idx + 1).padStart(2, "0");
         return (
           <button
             key={item.id}
@@ -769,23 +794,18 @@ export default function App() {
               setMobileNavOpen(false);
             }}
             aria-current={active ? "page" : undefined}
-            className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs font-medium tracking-wide transition-colors whitespace-nowrap cursor-pointer border ${
+            className={`w-full flex items-center justify-between gap-2 px-2.5 py-[7px] rounded-[6px] text-[13px] font-medium transition-colors whitespace-nowrap cursor-pointer border ${
               active
-                ? "bg-[#ff6b2b]/14 text-[#f0ece1] border-[#ff6b2b]/60"
-                : "text-[#b8b1a5] border-transparent hover:text-[#f0ece1] hover:bg-[#f0ece1]/[0.04] hover:border-[#f0ece1]/12"
+                ? "bg-[#ff6b35]/10 text-[#ff6b35] border-[#ff6b35]/25"
+                : "text-[#8b96a8] border-transparent hover:text-[#e8ecf4] hover:bg-[#e8ecf4]/[0.04]"
             }`}
           >
             <span className="inline-flex items-center gap-2.5 min-w-0">
-              {startNum >= 0 && (
-                <span className={`font-mono-tabular text-[10px] shrink-0 ${active ? "text-[#ff6b2b]" : "text-[#938b7f]"}`}>
-                  {num}.
-                </span>
-              )}
-              <Icon size={14} className={active ? "text-[#ff6b2b] shrink-0" : "text-[#938b7f] shrink-0"} />
+              <Icon size={14} className={active ? "text-[#ff6b35] shrink-0" : "text-[#8b96a8] shrink-0"} />
               <span className="truncate">{item.label}</span>
             </span>
             {item.tag && (
-              <span className="text-[9px] font-mono-tabular uppercase tracking-wider px-1.5 py-0.5 bg-[#ff6b2b]/15 border border-[#ff6b2b]/40 text-[#ff6b2b] shrink-0">
+              <span className="text-[9px] font-mono-tabular uppercase tracking-wider px-1.5 py-[2px] rounded-[3px] bg-[#ff6b35]/15 text-[#ff6b35] shrink-0">
                 {item.tag}
               </span>
             )}
@@ -796,66 +816,66 @@ export default function App() {
   );
 
   const sidebarContent = (
-    <div className="flex flex-col h-full p-4 gap-5">
-      <div className="flex items-center justify-between gap-2 lg:hidden pb-3 border-b border-[#f0ece1]/12">
+    <div className="flex flex-col h-full px-3.5 py-4 gap-4">
+      <div className="flex items-center justify-between gap-2 pb-3.5 border-b border-[#e8ecf4]/8 shrink-0">
         <button
           type="button"
           onClick={() => {
             setView("home");
             setMobileNavOpen(false);
           }}
-          className="cursor-pointer"
+          className="cursor-pointer min-w-0"
         >
-          <BrandMark />
+          <BrandMark subtitle="Lukulu Workspace" />
         </button>
         <button
           type="button"
           onClick={() => setMobileNavOpen(false)}
           aria-label="Close navigation"
-          className="text-[#b8b1a5] hover:text-[#f0ece1] p-1 border border-[#f0ece1]/12 cursor-pointer"
+          className="lg:hidden text-[#8b96a8] hover:text-[#e8ecf4] p-1 rounded-[4px] border border-[#e8ecf4]/12 cursor-pointer"
         >
-          <X size={16} />
+          <X size={15} />
         </button>
       </div>
 
-      <nav className="space-y-5 flex-1 overflow-y-auto pr-1" aria-label="Studio navigation">
-        <div className="space-y-1.5">
-          <p className="px-3 text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#938b7f]">
-            Navigation
+      <nav className="space-y-4 flex-1 overflow-y-auto pr-0.5" aria-label="Studio navigation">
+        <div className="space-y-1">
+          <p className="px-2.5 text-[9.5px] font-mono-tabular uppercase tracking-[0.12em] text-[#8b96a8]">
+            Studio
           </p>
-          {renderNavGroup(primaryNav, 0)}
+          {renderNavGroup(primaryNav)}
         </div>
-        <div className="space-y-1.5">
-          <p className="px-3 text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#938b7f]">
-            Production Core
+        <div className="space-y-1">
+          <p className="px-2.5 text-[9.5px] font-mono-tabular uppercase tracking-[0.12em] text-[#8b96a8]">
+            Production
           </p>
-          {renderNavGroup(productionNav, -100)}
+          {renderNavGroup(productionNav)}
         </div>
-        <div className="space-y-1.5">
-          <p className="px-3 text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#938b7f]">
+        <div className="space-y-1">
+          <p className="px-2.5 text-[9.5px] font-mono-tabular uppercase tracking-[0.12em] text-[#8b96a8]">
             System
           </p>
-          {renderNavGroup(systemNav, -100)}
+          {renderNavGroup(systemNav)}
         </div>
       </nav>
 
-      <div className="space-y-3 pt-3 border-t border-[#f0ece1]/12">
+      <div className="space-y-3 pt-3 border-t border-[#e8ecf4]/8 shrink-0">
         <button
           type="button"
           onClick={() => setShortcutsOpen(true)}
-          className="w-full flex items-center justify-between px-3 py-1.5 border border-[#f0ece1]/12 bg-[#0e0d0c] text-xs text-[#b8b1a5] hover:text-[#f0ece1] hover:border-[#f0ece1]/28 cursor-pointer"
+          className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[4px] border border-[#e8ecf4]/8 bg-[#0f1218] text-xs text-[#a9b3c4] hover:text-[#e8ecf4] hover:border-[#e8ecf4]/16 cursor-pointer"
         >
           <span className="inline-flex items-center gap-2">
-            <Keyboard size={13} className="text-[#938b7f]" />
+            <Keyboard size={13} className="text-[#8b96a8]" />
             Shortcuts
           </span>
-          <kbd className="font-mono-tabular text-[10px] px-1.5 py-0.5 bg-[#1b1916] border border-[#f0ece1]/20 text-[#f0ece1]">
+          <kbd className="font-mono-tabular text-[10px] px-1.5 py-0.5 rounded-[3px] bg-[#181d26] border border-[#e8ecf4]/12 text-[#e8ecf4]">
             ?
           </kbd>
         </button>
 
-        <div className="flex items-center gap-3 px-1 pt-1">
-          <div className="h-9 w-9 overflow-hidden border border-[#ff6b2b]/55 bg-black shrink-0">
+        <div className="flex items-center gap-2.5 px-1">
+          <div className="h-8 w-8 rounded-full overflow-hidden border border-[#e8ecf4]/16 bg-[#181d26] shrink-0">
             <img
               src={authUser?.photoURL || ASSETS.avatar}
               alt={authUser?.displayName || "DJ Nastor portrait"}
@@ -864,11 +884,11 @@ export default function App() {
             />
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-[#f0ece1] truncate">
+            <p className="text-[12.5px] font-semibold text-[#e8ecf4] truncate leading-tight">
               {authUser?.displayName || soundProfile.producerName || "DJ Nastor"}
             </p>
-            <p className={`text-[10px] font-mono-tabular truncate ${authUser ? "text-[#d4ff32]" : "text-[#938b7f]"}`}>
-              {authUser ? "Cloud synced" : "Offline local mode"}
+            <p className={`text-[10px] font-mono-tabular truncate ${authUser ? "text-[#00f2a1]" : "text-[#8b96a8]"}`}>
+              {authUser ? "Cloud Synced" : "Offline Local"}
             </p>
           </div>
         </div>
@@ -877,43 +897,46 @@ export default function App() {
   );
 
   const jobsQueueCard = (
-    <section className="studio-surface p-5 flex flex-col justify-between gap-4 h-full">
-      <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#f0ece1]/12">
+    <section className="studio-surface p-5 flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#e8ecf4]/8">
         <div className="min-w-0">
-          <p className="text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#938b7f]">
-            Queue
+          <p className="text-[10px] font-mono-tabular uppercase tracking-[0.12em] text-[#8b96a8]">
+            Studio Queue
           </p>
-          <h2 className="font-display text-lg font-bold text-[#f0ece1] uppercase tracking-tight">
+          <h2 className="font-display text-lg font-bold text-[#e8ecf4] tracking-tight">
             Recent Jobs
           </h2>
         </div>
         <button
           type="button"
           onClick={() => setActiveJobsOnly((v) => !v)}
-          className={`px-2.5 py-1 border text-[10px] font-mono-tabular uppercase tracking-wider whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`px-2.5 py-1 rounded-[4px] border text-[10px] font-mono-tabular uppercase tracking-wider whitespace-nowrap shrink-0 cursor-pointer ${
             activeJobsOnly
-              ? "bg-[#ff6b2b] text-[#0e0d0c] border-[#ff6b2b] font-bold"
-              : "bg-[#0e0d0c] text-[#b8b1a5] border-[#f0ece1]/20 hover:text-[#f0ece1] hover:border-[#f0ece1]/40"
+              ? "bg-[#ff6b35] text-[#0c0d10] border-[#ff6b35] font-bold"
+              : "bg-[#0f1218] text-[#a9b3c4] border-[#e8ecf4]/12 hover:text-[#e8ecf4] hover:border-[#e8ecf4]/25"
           }`}
         >
           {activeJobsOnly ? "Active" : "Filter"}
         </button>
       </div>
 
-      <div className="divide-y divide-[#f0ece1]/10 flex-1">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {visibleJobs.length === 0 ? (
-          <p className="py-6 text-xs text-[#938b7f]">No active jobs in queue.</p>
+          <p className="py-4 text-xs text-[#8b96a8]">No active jobs in queue.</p>
         ) : (
           visibleJobs.map((job) => (
-            <div key={job.id} className="py-2.5 flex items-center justify-between gap-3">
+            <div
+              key={job.id}
+              className="rounded-[4px] bg-[#0f1218] border border-[#e8ecf4]/8 p-3 flex items-center justify-between gap-3"
+            >
               <div className="flex items-center gap-2.5 min-w-0">
                 <span
-                  className={`h-7 w-7 border flex items-center justify-center shrink-0 ${
+                  className={`h-7 w-7 rounded-[4px] border flex items-center justify-center shrink-0 ${
                     job.status === "live"
-                      ? "bg-[#d4ff32]/12 border-[#d4ff32]/45 text-[#d4ff32]"
+                      ? "bg-[#00f2a1]/10 border-[#00f2a1]/35 text-[#00f2a1]"
                       : job.status === "done"
-                      ? "bg-[#ff6b2b]/12 border-[#ff6b2b]/45 text-[#ff6b2b]"
-                      : "bg-[#0e0d0c] border-[#f0ece1]/15 text-[#938b7f]"
+                      ? "bg-[#ff6b35]/10 border-[#ff6b35]/35 text-[#ff6b35]"
+                      : "bg-[#181d26] border-[#e8ecf4]/10 text-[#8b96a8]"
                   }`}
                 >
                   {job.status === "live" ? (
@@ -925,17 +948,17 @@ export default function App() {
                   )}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-[#f0ece1] truncate">{job.title}</p>
-                  <p className="text-[10px] text-[#938b7f] truncate">{job.subtitle}</p>
+                  <p className="text-xs font-medium text-[#e8ecf4] truncate">{job.title}</p>
+                  <p className="text-[10.5px] text-[#8b96a8] truncate">{job.subtitle}</p>
                 </div>
               </div>
               <span
                 className={`text-[10px] font-mono-tabular uppercase shrink-0 ${
                   job.status === "live"
-                    ? "text-[#d4ff32]"
+                    ? "text-[#00f2a1]"
                     : job.status === "done"
-                    ? "text-[#ff6b2b]"
-                    : "text-[#938b7f]"
+                    ? "text-[#ff6b35]"
+                    : "text-[#8b96a8]"
                 }`}
               >
                 {job.status === "live" ? "Live" : job.status === "done" ? "Done" : "Wait"}
@@ -948,99 +971,96 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Full-width Industrial Hardware Header */}
-      <header className="studio-header sticky top-0 z-30 h-16 px-4 sm:px-6 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4 min-w-0">
-          <button
-            type="button"
-            onClick={() => setMobileNavOpen(true)}
-            aria-label="Open navigation"
-            className="lg:hidden h-9 w-9 border border-[#f0ece1]/20 text-[#b8b1a5] hover:text-[#f0ece1] hover:border-[#f0ece1]/40 flex items-center justify-center shrink-0 cursor-pointer"
-          >
-            <Menu size={18} />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setView("home");
-              setMobileNavOpen(false);
-            }}
-            className="cursor-pointer shrink-0"
-          >
-            <BrandMark />
-          </button>
-          <div className="hidden md:flex items-center gap-2 text-xs pl-4 border-l border-[#f0ece1]/18 min-w-0">
-            <span className="text-[#938b7f] uppercase tracking-wider whitespace-nowrap shrink-0">
-              {viewTitle}
-            </span>
-            <span className="text-[#938b7f]/60" aria-hidden="true">/</span>
-            <span className="font-mono-tabular font-semibold text-[#f0ece1] truncate">
-              {activeProject.title}
-            </span>
-          </div>
+    <div className="min-h-screen flex bg-[#0c0d10]">
+      {/* Full-height Obsidian Slate Sidebar */}
+      <aside className="hidden lg:block w-[250px] shrink-0 studio-rail sticky top-0 h-screen">
+        {sidebarContent}
+      </aside>
+
+      {mobileNavOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden bg-black/75 backdrop-blur-xs flex"
+          onClick={() => setMobileNavOpen(false)}
+        >
+          <aside className="w-[260px] h-full studio-rail" onClick={(e) => e.stopPropagation()}>
+            {sidebarContent}
+          </aside>
         </div>
+      )}
 
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setPresetModalOpen(true)}
-            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0e0d0c] border border-[#f0ece1]/20 text-xs text-[#f0ece1] hover:border-[#ff6b2b] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-          >
-            <Sliders size={13} className="text-[#ff6b2b]" />
-            <span>Presets</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setPaletteOpen(true)}
-            className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 bg-[#0e0d0c] border border-[#f0ece1]/20 text-xs text-[#b8b1a5] hover:text-[#f0ece1] hover:border-[#ff6b2b]/60 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-          >
-            <Search size={13} />
-            <span>Search tools</span>
-            <kbd className="font-mono-tabular text-[10px] text-[#938b7f] ml-1 border border-[#f0ece1]/15 px-1">
-              Ctrl K
-            </kbd>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setView("mastering")}
-            className="px-4 py-2 bg-[#ff6b2b] text-[#0e0d0c] hover:bg-[#ff7f45] text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-          >
-            <Download size={13} />
-            Export Master
-          </button>
-        </div>
-      </header>
-
-      <div className="flex-1 flex min-w-0">
-        <aside className="hidden lg:block w-[260px] shrink-0 studio-rail sticky top-16 h-[calc(100vh-4rem)]">
-          {sidebarContent}
-        </aside>
-
-        {mobileNavOpen && (
-          <div
-            className="fixed inset-0 z-50 lg:hidden bg-black/75 backdrop-blur-xs flex"
-            onClick={() => setMobileNavOpen(false)}
-          >
-            <aside className="w-[264px] h-full studio-rail" onClick={(e) => e.stopPropagation()}>
-              {sidebarContent}
-            </aside>
+      {/* Right Main Column */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+        <header className="studio-header sticky top-0 z-30 h-14 px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open navigation"
+              className="lg:hidden h-8 w-8 rounded-[4px] border border-[#e8ecf4]/16 text-[#a9b3c4] hover:text-[#e8ecf4] flex items-center justify-center shrink-0 cursor-pointer"
+            >
+              <Menu size={17} />
+            </button>
+            <div className="flex items-center gap-2 text-[12.5px] font-mono-tabular min-w-0">
+              <span className="text-[#8b96a8] whitespace-nowrap shrink-0 hidden sm:inline">
+                Lukulu Recordings
+              </span>
+              <span className="text-[#8b96a8]/50 hidden sm:inline" aria-hidden="true">/</span>
+              <span className="text-[#8b96a8] whitespace-nowrap shrink-0 sm:hidden">
+                {viewTitle}
+              </span>
+              <span className="font-semibold text-[#e8ecf4] truncate">
+                {activeProject.title}
+              </span>
+              <span className="hidden md:inline-block ml-1.5 text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-[3px] bg-[#181d26] border border-[#e8ecf4]/10 text-[#8b96a8] shrink-0">
+                {viewTitle}
+              </span>
+            </div>
           </div>
-        )}
 
-        <main className="flex-1 min-w-0 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setPresetModalOpen(true)}
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-[#181d26] border border-[#e8ecf4]/12 text-xs text-[#e8ecf4] hover:border-[#ff6b35]/60 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            >
+              <Sliders size={13} className="text-[#ff6b35]" />
+              <span>Presets</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-[4px] bg-[#181d26] border border-[#e8ecf4]/12 text-xs text-[#a9b3c4] hover:text-[#e8ecf4] hover:border-[#e8ecf4]/25 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            >
+              <Search size={13} />
+              <span>Search tools</span>
+              <kbd className="font-mono-tabular text-[10px] text-[#8b96a8] ml-0.5 border border-[#e8ecf4]/12 rounded-[3px] px-1">
+                Ctrl K
+              </kbd>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setView("mastering")}
+              className="px-3.5 py-1.5 rounded-[4px] bg-[#ff6b35] text-[#0c0d10] hover:bg-[#ff804f] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            >
+              <Download size={13} />
+              Export Track
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 min-w-0 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-5 space-y-5">
           {syncNotice && (
-            <div className="border border-[#ff6b2b]/50 bg-[#ff6b2b]/12 px-4 py-2.5 text-xs text-[#f0ece1] flex items-center justify-between gap-3">
+            <div className="rounded-[6px] border border-[#ff6b35]/40 bg-[#ff6b35]/10 px-4 py-2.5 text-xs text-[#e8ecf4] flex items-center justify-between gap-3">
               <span className="inline-flex items-center gap-2">
-                <AlertTriangle size={14} className="text-[#ff6b2b] shrink-0" />
+                <AlertTriangle size={14} className="text-[#ff6b35] shrink-0" />
                 {syncNotice}
               </span>
               <button
                 type="button"
                 onClick={() => setSyncNotice(null)}
-                className="text-[#b8b1a5] hover:text-[#f0ece1] uppercase text-[10px] tracking-wider cursor-pointer"
+                className="text-[#a9b3c4] hover:text-[#e8ecf4] uppercase text-[10px] font-mono-tabular tracking-wider cursor-pointer"
               >
                 Dismiss
               </button>
@@ -1049,105 +1069,98 @@ export default function App() {
 
           {view === "home" && (
             <>
-              <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-                <div className="lg:col-span-8 relative overflow-hidden border border-[#f0ece1]/28 min-h-[268px] flex items-end bg-[#141311]">
-                  <img
-                    src={ASSETS.studioBanner}
-                    alt="Lukulu Recordings analog control room at dusk"
-                    referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-cover opacity-55"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0e0d0c] via-[#0e0d0c]/80 to-[#0e0d0c]/30" />
-                  <div className="relative z-10 p-6 sm:p-8 max-w-2xl space-y-4">
-                    <div className="space-y-2">
-                      <p className="text-[11px] font-mono-tabular uppercase tracking-[0.14em] text-[#ff6b2b]">
-                        Start here · Ladysmith Control Room
-                      </p>
-                      <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-[#f0ece1] uppercase tracking-tight leading-[1.04]">
-                        One clear next move.
-                      </h1>
-                      <p className="text-xs sm:text-sm text-[#b8b1a5] leading-relaxed max-w-xl">
-                        Upload the source, choose the mission, get producer decisions grounded in Afro House, Afro-Tech & 3-Step craft, then back up and export the right versions.
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => setView("projects")}
-                        className="px-5 py-2.5 bg-[#ff6b2b] text-[#0e0d0c] hover:bg-[#ff7f45] text-xs font-bold uppercase tracking-wider whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-                      >
-                        Start project
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setCopilotOpen(true)}
-                        className="px-5 py-2.5 bg-[#0e0d0c]/85 border border-[#f0ece1]/28 text-[#f0ece1] hover:border-[#ff6b2b] text-xs font-medium uppercase tracking-wider inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-                      >
-                        <Sparkles size={14} className="text-[#ff6b2b]" />
-                        Ask Copilot
-                      </button>
-                    </div>
+              {/* Sleek Horizontal Hero Panel */}
+              <section className="relative overflow-hidden rounded-[6px] border border-[#e8ecf4]/10 bg-gradient-to-r from-[#181d26] via-[#151922] to-[#12151b]">
+                <img
+                  src={ASSETS.studioBanner}
+                  alt="Lukulu Recordings control room at dusk"
+                  referrerPolicy="no-referrer"
+                  className="absolute inset-y-0 right-0 w-full lg:w-[55%] h-full object-cover opacity-30 pointer-events-none"
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#181d26] via-[#181d26]/88 to-[#12151b]/55 pointer-events-none" />
+                <div className="relative z-10 px-6 py-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+                  <div className="space-y-1.5 max-w-2xl">
+                    <p className="text-[10.5px] font-mono-tabular uppercase tracking-[0.12em] text-[#ff6b35]">
+                      Active Session · {activeProject.catalog} · {bpm} BPM · {activeProject.musicalKey}
+                    </p>
+                    <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#e8ecf4] tracking-tight leading-tight">
+                      One clear next move.
+                    </h1>
+                    <p className="text-[13px] text-[#a9b3c4] leading-relaxed">
+                      Upload the source, dial the pocket in Pattern Desk, get grounded Afro House, Afro-Tech & 3-Step advice, and export release-ready stems.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                    {activeProject.coverUrl && (
+                      <div className="hidden xl:flex items-center gap-2.5 pr-3 mr-1 border-r border-[#e8ecf4]/10">
+                        <img
+                          src={activeProject.coverUrl}
+                          alt={`${activeProject.title} cover`}
+                          referrerPolicy="no-referrer"
+                          className="h-10 w-10 rounded-[4px] object-cover border border-[#e8ecf4]/16 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-[#e8ecf4] truncate max-w-[140px]">
+                            {activeProject.title}
+                          </p>
+                          <p className="text-[10px] font-mono-tabular text-[#00f2a1]">
+                            {activeProject.goal}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setView("projects")}
+                      className="px-4 py-2 rounded-[4px] bg-[#ff6b35] text-[#0c0d10] hover:bg-[#ff804f] text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                    >
+                      Start project
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCopilotOpen(true)}
+                      className="px-4 py-2 rounded-[4px] bg-[#0f1218]/80 border border-[#e8ecf4]/16 text-[#e8ecf4] hover:border-[#ff6b35]/60 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                    >
+                      <Sparkles size={13} className="text-[#ff6b35]" />
+                      Ask Copilot
+                    </button>
                   </div>
                 </div>
-
-                <aside
-                  className="lg:col-span-4 studio-surface-warm p-6 flex flex-col justify-between gap-5"
-                  aria-label="Active record"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#938b7f] mb-1">
-                        Active Record
-                      </p>
-                      <h2 className="font-display text-2xl font-extrabold text-[#f0ece1] uppercase tracking-tight truncate">
-                        {activeProject.title}
-                      </h2>
-                      <p className="text-xs text-[#b8b1a5] mt-1">
-                        {activeProject.catalog} · {activeProject.genre}
-                      </p>
-                    </div>
-                    {activeProject.coverUrl && (
-                      <img
-                        src={activeProject.coverUrl}
-                        alt={`${activeProject.title} cover`}
-                        referrerPolicy="no-referrer"
-                        className="h-14 w-14 object-cover border border-[#f0ece1]/28 shrink-0"
-                      />
-                    )}
-                  </div>
-
-                  <dl className="grid grid-cols-3 gap-3 py-4 border-y border-[#f0ece1]/15">
-                    <div>
-                      <dt className="text-[10px] uppercase tracking-wider text-[#938b7f]">BPM</dt>
-                      <dd className="font-mono-tabular text-lg font-bold text-[#f0ece1]">
-                        {bpm}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[10px] uppercase tracking-wider text-[#938b7f]">Key</dt>
-                      <dd className="font-mono-tabular text-sm font-semibold text-[#f0ece1] mt-0.5">
-                        {activeProject.musicalKey}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[10px] uppercase tracking-wider text-[#938b7f]">Goal</dt>
-                      <dd className="text-[11px] font-semibold text-[#d4ff32] leading-snug mt-0.5">
-                        {activeProject.goal}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  <button
-                    type="button"
-                    onClick={() => setView("mastering")}
-                    className="w-full flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[#f0ece1] hover:text-[#ff6b2b] transition-colors cursor-pointer"
-                  >
-                    <span>Open export options</span>
-                    <ChevronRight size={15} />
-                  </button>
-                </aside>
               </section>
 
+              {/* Balanced 2-Column Middle Row: Waveform + Live Phase */}
+              <WaveformConsole
+                project={{ ...activeProject, bpm }}
+                selectedSectionId={selectedSectionId}
+                onSelectSection={setSelectedSectionId}
+                isPlaying={isPlaying}
+                onTogglePlay={togglePlay}
+                progressPct={trackProgressPct}
+                onSeekPct={setTrackProgressPct}
+                grooveScore={patternStats.grooveScore}
+                onAskCopilot={askCopilotWithPrompt}
+              />
+
+              {/* Compact Pattern Desk */}
+              <PatternDesk
+                bpm={bpm}
+                onChangeBpm={setBpm}
+                swing={swing}
+                onChangeSwing={setSwing}
+                channels={channels}
+                onChangeChannels={setChannels}
+                activeSlot={activeSlot}
+                onChangeSlot={setActiveSlot}
+                isPlaying={isPlaying}
+                currentStep={currentStep}
+                onTogglePlay={togglePlay}
+                activePreset={activePreset}
+                onApplyPreset={handleApplyPreset}
+                onReset={() => handleApplyPreset(activePreset)}
+                onAskCopilot={askCopilotWithPrompt}
+              />
+
+              {/* Quick Studio Actions Strip */}
               <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {[
                   {
@@ -1175,19 +1188,19 @@ export default function App() {
                       key={card.title}
                       type="button"
                       onClick={card.onClick}
-                      className="studio-surface p-5 text-left flex items-start gap-4 hover:border-[#ff6b2b] transition-colors cursor-pointer group"
+                      className="studio-surface p-4 text-left flex items-start gap-3.5 hover:border-[#ff6b35]/50 transition-colors cursor-pointer group"
                     >
-                      <div className="h-9 w-9 bg-black border border-[#ff6b2b]/50 text-[#ff6b2b] flex items-center justify-center shrink-0">
+                      <div className="h-9 w-9 rounded-[4px] bg-[#0f1218] border border-[#ff6b35]/30 text-[#ff6b35] flex items-center justify-center shrink-0">
                         <Icon size={16} />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
-                          <h3 className="font-display text-sm font-bold uppercase tracking-tight text-[#f0ece1] group-hover:text-[#ff6b2b] transition-colors">
+                          <h3 className="font-display text-sm font-semibold text-[#e8ecf4] group-hover:text-[#ff6b35] transition-colors">
                             {card.title}
                           </h3>
-                          <ChevronRight size={14} className="text-[#938b7f] shrink-0" />
+                          <ChevronRight size={14} className="text-[#8b96a8] shrink-0" />
                         </div>
-                        <p className="text-[11px] text-[#b8b1a5] leading-relaxed mt-1.5">
+                        <p className="text-[11.5px] text-[#8b96a8] leading-relaxed mt-1">
                           {card.desc}
                         </p>
                       </div>
@@ -1196,68 +1209,40 @@ export default function App() {
                 })}
               </section>
 
-              <WaveformConsole
-                project={{ ...activeProject, bpm }}
-                selectedSectionId={selectedSectionId}
-                onSelectSection={setSelectedSectionId}
-                isPlaying={isPlaying}
-                onTogglePlay={togglePlay}
-                progressPct={trackProgressPct}
-                onSeekPct={setTrackProgressPct}
-                grooveScore={patternStats.grooveScore}
-                onAskCopilot={askCopilotWithPrompt}
-                sideSlot={jobsQueueCard}
-              />
+              {/* Recent Jobs Strip */}
+              {jobsQueueCard}
 
-              <PatternDesk
-                bpm={bpm}
-                onChangeBpm={setBpm}
-                swing={swing}
-                onChangeSwing={setSwing}
-                channels={channels}
-                onChangeChannels={setChannels}
-                activeSlot={activeSlot}
-                onChangeSlot={setActiveSlot}
-                isPlaying={isPlaying}
-                currentStep={currentStep}
-                onTogglePlay={togglePlay}
-                activePreset={activePreset}
-                onApplyPreset={handleApplyPreset}
-                onReset={() => handleApplyPreset(activePreset)}
-                onAskCopilot={askCopilotWithPrompt}
-              />
-
-              {/* Lukulu Ecosystem Hub */}
-              <section className="space-y-3 pt-2">
-                <div className="flex items-end justify-between gap-4 border-b border-[#f0ece1]/15 pb-3">
+              {/* Lukulu Ecosystem Row */}
+              <section className="space-y-3 pt-1">
+                <div className="flex items-end justify-between gap-4 border-b border-[#e8ecf4]/8 pb-2.5">
                   <div>
-                    <p className="text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#938b7f]">
+                    <p className="text-[10px] font-mono-tabular uppercase tracking-[0.12em] text-[#8b96a8]">
                       Lukulu Ecosystem
                     </p>
-                    <h2 className="font-display text-xl font-extrabold uppercase tracking-tight text-[#f0ece1]">
+                    <h2 className="font-display text-lg font-bold tracking-tight text-[#e8ecf4]">
                       One home for production, craft & releases
                     </h2>
                   </div>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                   {[
                     {
                       num: "01",
-                      title: "Recordings",
+                      title: "Lukulu Recordings",
                       desc: "Track masters, release briefs, and catalog artwork.",
                       img: ASSETS.artistArt,
                       action: () => setView("projects"),
                     },
                     {
                       num: "02",
-                      title: "Academy",
+                      title: "Lukulu Academy",
                       desc: "Afro House & 3-Step lessons, pocket studies, and vocal pacing.",
                       img: ASSETS.vocalBooth,
                       action: () => setView("library"),
                     },
                     {
                       num: "03",
-                      title: "Store (Planned)",
+                      title: "Lukulu Store",
                       desc: "Custom VST3/JUCE presets, Patcher chains, and sample packs.",
                       img: ASSETS.coverDigitalRetro,
                       action: () => setView("plugins"),
@@ -1274,25 +1259,25 @@ export default function App() {
                       key={item.title}
                       type="button"
                       onClick={item.action}
-                      className="studio-surface overflow-hidden text-left hover:border-[#ff6b2b] transition-colors group cursor-pointer flex flex-col"
+                      className="rounded-[4px] bg-[#181d26] border border-[#e8ecf4]/8 overflow-hidden text-left hover:border-[#ff6b35]/50 transition-colors group cursor-pointer flex flex-col"
                     >
-                      <div className="relative h-28 overflow-hidden border-b border-[#f0ece1]/12">
+                      <div className="relative h-24 overflow-hidden border-b border-[#e8ecf4]/8">
                         <img
                           src={item.img}
                           alt={item.title}
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#0e0d0c] via-[#0e0d0c]/45 to-transparent" />
-                        <span className="absolute top-2 left-2 font-mono-tabular text-[10px] px-1.5 py-0.5 bg-black/80 border border-[#f0ece1]/20 text-[#ff6b2b]">
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#0c0d10] via-[#0c0d10]/35 to-transparent" />
+                        <span className="absolute top-2 left-2 rounded-[3px] font-mono-tabular text-[10px] px-1.5 py-0.5 bg-[#0c0d10]/85 border border-[#e8ecf4]/16 text-[#ff6b35]">
                           {item.num}
                         </span>
                       </div>
-                      <div className="p-4 space-y-1 flex-1">
-                        <h3 className="font-display text-sm font-bold uppercase tracking-tight text-[#f0ece1] group-hover:text-[#ff6b2b] transition-colors">
+                      <div className="p-3.5 space-y-1 flex-1">
+                        <h3 className="font-display text-[13px] font-semibold text-[#e8ecf4] group-hover:text-[#ff6b35] transition-colors">
                           {item.title}
                         </h3>
-                        <p className="text-[11px] text-[#938b7f] leading-snug">{item.desc}</p>
+                        <p className="text-[11px] text-[#8b96a8] leading-snug">{item.desc}</p>
                       </div>
                     </button>
                   ))}
@@ -1302,20 +1287,20 @@ export default function App() {
           )}
 
           {view === "studio" && (
-            <div className="space-y-6">
-              <div className="border-b border-[#f0ece1]/15 pb-3 flex flex-wrap items-end justify-between gap-3">
+            <div className="space-y-5">
+              <div className="border-b border-[#e8ecf4]/8 pb-3 flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <p className="text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#ff6b2b] mb-1">
+                  <p className="text-[10px] font-mono-tabular uppercase tracking-[0.12em] text-[#ff6b35] mb-1">
                     Studio Desk · Real-time Web Audio
                   </p>
-                  <h1 className="font-display text-3xl font-extrabold uppercase text-[#f0ece1] tracking-tight">
+                  <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#e8ecf4] tracking-tight">
                     Arrangement & pattern console
                   </h1>
                 </div>
                 <button
                   type="button"
                   onClick={() => setPresetModalOpen(true)}
-                  className="px-3.5 py-2 bg-[#0e0d0c] border border-[#ff6b2b]/60 text-[10px] font-mono-tabular uppercase font-bold text-[#ff6b2b] hover:bg-[#ff6b2b] hover:text-[#0e0d0c] inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-2 rounded-[4px] bg-[#181d26] border border-[#ff6b35]/40 text-[11px] font-mono-tabular font-semibold text-[#ff6b35] hover:bg-[#ff6b35] hover:text-[#0c0d10] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Sliders size={13} />
                   Preset Library (Routing & VST)
@@ -1393,6 +1378,7 @@ export default function App() {
               auditError={auditError}
               auditResult={auditResult}
               onOpenStudio={() => setView("studio")}
+              catalogPrefix={publishingInfo.catalogPrefix || "LKL"}
             />
           )}
 
@@ -1497,6 +1483,9 @@ export default function App() {
               }
               onRequestConfirm={setConfirmState}
               cloudSignedIn={Boolean(authUser)}
+              accessToken={accessToken}
+              onSignIn={handleGoogleSignIn}
+              publishingInfo={publishingInfo}
             />
           )}
 
@@ -1543,6 +1532,7 @@ export default function App() {
               activeSlot={activeSlot}
               projectId={activeProject.id}
               onNavigate={setView}
+              publishingInfo={publishingInfo}
             />
           )}
 
@@ -1564,28 +1554,30 @@ export default function App() {
               onLogout={handleLogout}
               onRequestConfirm={setConfirmState}
               cloudSignedIn={Boolean(authUser)}
+              publishingInfo={publishingInfo}
+              onSavePublishingInfo={setPublishingInfo}
             />
           )}
 
-          <div className="h-6" />
+          <div className="h-4" />
         </main>
-      </div>
 
-      {/* Persistent Industrial Bottom Bar */}
-      <footer className="bg-[#141311] border-t border-[#f0ece1]/20 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono-tabular uppercase tracking-[0.08em] text-[#938b7f]">
-        <span>Nastor AI Studio · Lukulu Recordings · Ladysmith, South Africa</span>
-        <span>
-          Afro House · Afro-Tech · 3-Step · {authUser ? "Cloud synced" : "Saved locally"}
-        </span>
-      </footer>
+        {/* Minimal Obsidian Footer */}
+        <footer className="bg-[#12151b]/70 border-t border-[#e8ecf4]/8 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-mono-tabular text-[#8b96a8]">
+          <span>Nastor AI Studio · Ladysmith, KwaZulu-Natal</span>
+          <span>
+            Afro House · Afro-Tech · 3-Step · {authUser ? "Cloud Synced" : "Saved Locally"}
+          </span>
+        </footer>
+      </div>
 
       {!copilotOpen && view !== "assistant" && (
         <button
           type="button"
           onClick={() => setCopilotOpen(true)}
-          className="fixed bottom-12 right-5 z-40 h-10 px-4 bg-[#ff6b2b] text-[#0e0d0c] border border-[#f0ece1]/30 font-bold text-xs uppercase tracking-wider inline-flex items-center gap-2 shadow-xl hover:bg-[#ff7f45] transition-colors cursor-pointer"
+          className="fixed bottom-12 right-5 z-40 h-9 px-3.5 rounded-[4px] bg-[#ff6b35] text-[#0c0d10] font-semibold text-xs inline-flex items-center gap-1.5 shadow-lg hover:bg-[#ff804f] transition-colors cursor-pointer"
         >
-          <Sparkles size={14} />
+          <Sparkles size={13} />
           Copilot
         </button>
       )}

@@ -232,6 +232,20 @@ export interface SoundProfile {
   avoidanceNotes: string;
 }
 
+export interface PublishingInfo {
+  labelName: string;
+  labelEmail: string;
+  publishingEmail: string;
+  artistEmail: string;
+  publisherName: string;
+  proOrg: string;
+  ipiNumber: string;
+  catalogPrefix: string;
+  isrcPrefix: string;
+  defaultSplits: string;
+  territoryNotes: string;
+}
+
 export interface DecisionScoreResult {
   releaseReadyProb: number;
   releaseReadyConfidence: number;

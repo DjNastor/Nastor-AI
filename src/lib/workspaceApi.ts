@@ -1,3 +1,7 @@
+export const STUDIO_DRIVE_FOLDER_ID = "131u8uwHA0nkvuMWhtDwanqR-GjOHbFKv";
+export const STUDIO_DRIVE_FOLDER_URL =
+  "https://drive.google.com/drive/folders/131u8uwHA0nkvuMWhtDwanqR-GjOHbFKv?usp=sharing";
+
 export class WorkspaceAuthError extends Error {
   status: number;
   constructor(message: string, status = 401) {
@@ -25,6 +29,15 @@ export interface GmailMessageSummary {
   snippet: string;
 }
 
+export interface GoogleCalendarEvent {
+  id: string;
+  summary: string;
+  description?: string;
+  htmlLink?: string;
+  start?: { dateTime?: string; date?: string };
+  end?: { dateTime?: string; date?: string };
+}
+
 async function googleFetch(url: string, token: string, init: RequestInit = {}) {
   const res = await fetch(url, {
     ...init,
@@ -37,7 +50,7 @@ async function googleFetch(url: string, token: string, init: RequestInit = {}) {
     throw new WorkspaceAuthError(
       res.status === 401
         ? "Google session expired. Please sign in again."
-        : "Permission denied for this Google Workspace action.",
+        : "Permission denied for this Google Workspace action. Please sign in again to refresh permissions.",
       res.status
     );
   }
@@ -51,9 +64,14 @@ async function googleFetch(url: string, token: string, init: RequestInit = {}) {
 export async function listDriveFiles(
   token: string,
   searchQuery = "",
-  pageSize = 25
+  pageSize = 25,
+  folderId?: string
 ): Promise<DriveFileItem[]> {
   const qParts = ["trashed = false"];
+  if (folderId?.trim()) {
+    const escapedFolder = folderId.trim().replace(/'/g, "\\'");
+    qParts.push(`'${escapedFolder}' in parents`);
+  }
   if (searchQuery.trim()) {
     const escaped = searchQuery.trim().replace(/'/g, "\\'");
     qParts.push(`name contains '${escaped}'`);
@@ -62,6 +80,8 @@ export async function listDriveFiles(
     pageSize: String(pageSize),
     fields: "files(id,name,mimeType,modifiedTime,size,webViewLink)",
     orderBy: "modifiedTime desc",
+    supportsAllDrives: "true",
+    includeItemsFromAllDrives: "true",
     q: qParts.join(" and "),
   });
   const res = await googleFetch(
@@ -76,10 +96,18 @@ export async function uploadBackupToDrive(
   token: string,
   filename: string,
   content: string | Blob,
-  mimeType = "application/json"
+  mimeType = "application/json",
+  folderId?: string
 ): Promise<DriveFileItem> {
   const boundary = "nastor_studio_boundary_" + Date.now();
-  const metadata = JSON.stringify({ name: filename, mimeType });
+  const metadataObj: { name: string; mimeType: string; parents?: string[] } = {
+    name: filename,
+    mimeType,
+  };
+  if (folderId?.trim()) {
+    metadataObj.parents = [folderId.trim()];
+  }
+  const metadata = JSON.stringify(metadataObj);
 
   let body: Blob;
   if (content instanceof Blob) {
@@ -103,7 +131,7 @@ export async function uploadBackupToDrive(
   }
 
   const res = await googleFetch(
-    "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,modifiedTime,size,webViewLink",
+    "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,mimeType,modifiedTime,size,webViewLink",
     token,
     {
       method: "POST",
@@ -118,7 +146,7 @@ export async function uploadBackupToDrive(
 
 export async function deleteDriveFile(token: string, fileId: string): Promise<void> {
   await googleFetch(
-    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`,
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?supportsAllDrives=true`,
     token,
     { method: "DELETE" }
   );
@@ -207,4 +235,74 @@ export async function sendGmailMessage(
     }
   );
   return (await res.json()) as { id: string };
+}
+
+export async function listGoogleCalendarEvents(
+  token: string,
+  maxResults = 25
+): Promise<GoogleCalendarEvent[]> {
+  const params = new URLSearchParams({
+    singleEvents: "true",
+    orderBy: "startTime",
+    maxResults: String(maxResults),
+    timeMin: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+  });
+  const res = await googleFetch(
+    `https://www.googleapis.com/calendar/v3/calendars/primary/events?${params.toString()}`,
+    token
+  );
+  const data = (await res.json()) as { items?: GoogleCalendarEvent[] };
+  return data.items ?? [];
+}
+
+export async function createGoogleCalendarEvent(
+  token: string,
+  payload: {
+    summary: string;
+    description?: string;
+    date: string; // YYYY-MM-DD
+    time?: string; // HH:MM
+  }
+): Promise<GoogleCalendarEvent> {
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Johannesburg";
+  let body: Record<string, unknown>;
+  if (payload.time && /^\d{2}:\d{2}$/.test(payload.time)) {
+    const start = new Date(`${payload.date}T${payload.time}:00`);
+    const end = new Date(start.getTime() + 60 * 60 * 1000);
+    body = {
+      summary: payload.summary,
+      description: payload.description || "Created from Nastor AI Studio",
+      start: { dateTime: start.toISOString(), timeZone },
+      end: { dateTime: end.toISOString(), timeZone },
+    };
+  } else {
+    body = {
+      summary: payload.summary,
+      description: payload.description || "Created from Nastor AI Studio",
+      start: { date: payload.date },
+      end: { date: payload.date },
+    };
+  }
+
+  const res = await googleFetch(
+    "https://www.googleapis.com/calendar/v3/calendars/primary/events",
+    token,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }
+  );
+  return (await res.json()) as GoogleCalendarEvent;
+}
+
+export async function deleteGoogleCalendarEvent(
+  token: string,
+  eventId: string
+): Promise<void> {
+  await googleFetch(
+    `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}`,
+    token,
+    { method: "DELETE" }
+  );
 }

@@ -191,11 +191,11 @@ export function PianoRoll({
   const scale = SCALES[scaleKey] ?? SCALES["A minor"];
 
   return (
-    <section className="studio-surface rounded-none p-5 sm:p-6 space-y-4">
+    <section className="studio-surface rounded-[4px] p-5 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs text-[#b8b1a5] mb-1">Scale-aware MIDI editor · Web Audio synth</p>
-          <h2 className="font-display text-2xl font-semibold text-[#f0ece1]">
+          <p className="text-xs text-[#a9b3c4] mb-1">Scale-aware MIDI editor · Web Audio synth</p>
+          <h2 className="font-display text-2xl font-semibold text-[#e8ecf4]">
             Piano Roll & chord sketches
           </h2>
         </div>
@@ -207,7 +207,7 @@ export function PianoRoll({
               setScaleKey(e.target.value);
               setNotes(starterChordNotes(e.target.value, "afro"));
             }}
-            className="bg-[#0e0d0c] border border-[#f0ece1]/12 rounded-none px-3 py-1.5 text-xs text-[#f0ece1]"
+            className="bg-[#0c0d10] border border-[#e8ecf4]/12 rounded-[4px] px-3 py-1.5 text-xs text-[#e8ecf4]"
           >
             {Object.keys(SCALES).map((k) => (
               <option key={k} value={k}>{k}</option>
@@ -217,8 +217,8 @@ export function PianoRoll({
           <button
             type="button"
             onClick={togglePlay}
-            className={`px-3.5 py-1.5 rounded-none text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-              isPlaying ? "bg-[#d4ff32] text-[#0e0d0c]" : "bg-[#f0ece1] text-[#0e0d0c] hover:bg-[#ff6b2b]"
+            className={`px-3.5 py-1.5 rounded-[4px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+              isPlaying ? "bg-[#00f2a1] text-[#0c0d10]" : "bg-[#e8ecf4] text-[#0c0d10] hover:bg-[#ff6b35]"
             }`}
           >
             {isPlaying ? <Square size={12} fill="currentColor" /> : <Play size={12} fill="currentColor" />}
@@ -229,7 +229,7 @@ export function PianoRoll({
             type="button"
             onClick={handleExportMidi}
             disabled={notes.length === 0}
-            className="px-3 py-1.5 rounded-none bg-[#f0ece1]/10 text-[#f0ece1] hover:bg-[#f0ece1]/18 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+            className="px-3 py-1.5 rounded-[4px] bg-[#e8ecf4]/10 text-[#e8ecf4] hover:bg-[#e8ecf4]/18 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
           >
             <Download size={13} />
             Export .mid
@@ -238,34 +238,34 @@ export function PianoRoll({
       </div>
 
       {/* Starters + Velocity */}
-      <div className="flex flex-wrap items-center justify-between gap-3 py-2.5 border-y border-[#f0ece1]/10 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 py-2.5 border-y border-[#e8ecf4]/10 text-xs">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[#938b7f] mr-1">Load progression:</span>
+          <span className="text-[#8b96a8] mr-1">Load progression:</span>
           <button
             type="button"
             onClick={() => setNotes(starterChordNotes(scaleKey, "afro"))}
-            className="px-2.5 py-1 rounded bg-[#f0ece1]/[0.06] text-[#f0ece1] hover:bg-[#ff6b2b] hover:text-[#0e0d0c] cursor-pointer"
+            className="px-2.5 py-1 rounded bg-[#e8ecf4]/[0.06] text-[#e8ecf4] hover:bg-[#ff6b35] hover:text-[#0c0d10] cursor-pointer"
           >
             Afro Minor 9th
           </button>
           <button
             type="button"
             onClick={() => setNotes(starterChordNotes(scaleKey, "3step"))}
-            className="px-2.5 py-1 rounded bg-[#f0ece1]/[0.06] text-[#f0ece1] hover:bg-[#ff6b2b] hover:text-[#0e0d0c] cursor-pointer"
+            className="px-2.5 py-1 rounded bg-[#e8ecf4]/[0.06] text-[#e8ecf4] hover:bg-[#ff6b35] hover:text-[#0c0d10] cursor-pointer"
           >
             3-Step Soul
           </button>
           <button
             type="button"
             onClick={() => setNotes(starterChordNotes(scaleKey, "tech"))}
-            className="px-2.5 py-1 rounded bg-[#f0ece1]/[0.06] text-[#f0ece1] hover:bg-[#ff6b2b] hover:text-[#0e0d0c] cursor-pointer"
+            className="px-2.5 py-1 rounded bg-[#e8ecf4]/[0.06] text-[#e8ecf4] hover:bg-[#ff6b35] hover:text-[#0c0d10] cursor-pointer"
           >
             Afro-Tech Pedal
           </button>
           <button
             type="button"
             onClick={() => setNotes([])}
-            className="px-2.5 py-1 rounded text-[#938b7f] hover:text-[#f0ece1] inline-flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-1 rounded text-[#8b96a8] hover:text-[#e8ecf4] inline-flex items-center gap-1 cursor-pointer"
           >
             <Trash2 size={12} />
             Clear
@@ -273,7 +273,7 @@ export function PianoRoll({
         </div>
 
         <label className="flex items-center gap-2">
-          <span className="text-[#938b7f]">Velocity</span>
+          <span className="text-[#8b96a8]">Velocity</span>
           <input
             type="range"
             min={0.25}
@@ -283,7 +283,7 @@ export function PianoRoll({
             onChange={(e) => setVelocity(Number(e.target.value))}
             className="studio-slider w-20"
           />
-          <span className="font-mono-tabular text-[#f0ece1] w-8">{Math.round(velocity * 100)}%</span>
+          <span className="font-mono-tabular text-[#e8ecf4] w-8">{Math.round(velocity * 100)}%</span>
         </label>
       </div>
 
@@ -295,7 +295,7 @@ export function PianoRoll({
               <button
                 type="button"
                 onClick={() => audioEngine.playNote(row.midi, velocity, 0.35)}
-                className="h-7 rounded bg-[#0e0d0c] border border-[#f0ece1]/12 px-2 text-left text-[11px] font-mono-tabular text-[#f0ece1] hover:border-[#ff6b2b] cursor-pointer"
+                className="h-7 rounded bg-[#0c0d10] border border-[#e8ecf4]/12 px-2 text-left text-[11px] font-mono-tabular text-[#e8ecf4] hover:border-[#ff6b35] cursor-pointer"
               >
                 {row.name}
               </button>
@@ -309,16 +309,16 @@ export function PianoRoll({
                       type="button"
                       onClick={() => toggleCell(row.midi, step)}
                       aria-label={`${row.name} step ${step + 1}`}
-                      className={`h-7 rounded-none border transition-colors cursor-pointer ${
+                      className={`h-7 rounded-[4px] border transition-colors cursor-pointer ${
                         found
                           ? activeStep
-                            ? "bg-[#d4ff32] border-[#d4ff32]"
-                            : "bg-[#ff6b2b] border-[#ff6b2b]"
+                            ? "bg-[#00f2a1] border-[#00f2a1]"
+                            : "bg-[#ff6b35] border-[#ff6b35]"
                           : activeStep
-                          ? "bg-[#d4ff32]/20 border-[#d4ff32]/50"
+                          ? "bg-[#00f2a1]/20 border-[#00f2a1]/50"
                           : Math.floor(step / 4) % 2 === 1
-                          ? "bg-[#f0ece1]/[0.04] border-[#f0ece1]/8 hover:border-[#ff6b2b]/50"
-                          : "bg-[#0e0d0c]/75 border-[#f0ece1]/6 hover:border-[#ff6b2b]/50"
+                          ? "bg-[#e8ecf4]/[0.04] border-[#e8ecf4]/8 hover:border-[#ff6b35]/50"
+                          : "bg-[#0c0d10]/75 border-[#e8ecf4]/6 hover:border-[#ff6b35]/50"
                       }`}
                       style={found && !activeStep ? { opacity: Math.max(0.45, found.velocity) } : undefined}
                     />
@@ -330,7 +330,7 @@ export function PianoRoll({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#938b7f]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#8b96a8]">
         <span>{notes.length} notes in {scale.label} · Saved locally</span>
         <button
           type="button"
@@ -339,7 +339,7 @@ export function PianoRoll({
               `Suggest a lush 4-bar chord progression and subtle top melody in ${scale.label} at ${bpm} BPM that pairs cleanly with a deep log drum pocket.`
             )
           }
-          className="text-[#ff6b2b] hover:text-[#f0ece1] inline-flex items-center gap-1.5 font-medium cursor-pointer"
+          className="text-[#ff6b35] hover:text-[#e8ecf4] inline-flex items-center gap-1.5 font-medium cursor-pointer"
         >
           <Sparkles size={13} />
           Ask Copilot for melody idea
