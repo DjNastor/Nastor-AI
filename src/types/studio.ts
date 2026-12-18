@@ -7,7 +7,8 @@ export type NavView =
   | "lyrics"
   | "prompts"
   | "reference"
-  | "mastering";
+  | "mastering"
+  | "connections";
 
 export type ChannelId = "kick" | "shaker" | "logdrum" | "vocal";
 

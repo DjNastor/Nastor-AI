@@ -19,6 +19,7 @@ import {
   Activity,
   Download,
   Keyboard,
+  Link2,
 } from "lucide-react";
 import {
   AuditResult,
@@ -57,6 +58,7 @@ import {
   ReferenceView,
 } from "./components/CreativeToolsViews";
 import { CommandPalette, ShortcutsModal } from "./components/Modals";
+import ArtistConnections from "./components/ArtistConnections";
 
 const STORAGE_KEY = "nastor_ai_studio_v1";
 
@@ -210,6 +212,7 @@ export default function App() {
       else if (e.key === "3") setView("projects");
       else if (e.key === "4") setView("library");
       else if (e.key === "5") setView("assistant");
+      else if (e.key === "6") setView("connections");
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -346,6 +349,7 @@ export default function App() {
     { id: "prompts", label: "Prompts", icon: TerminalSquare },
     { id: "reference", label: "Reference", icon: Headphones },
     { id: "mastering", label: "Mastering", icon: Disc3 },
+    { id: "connections", label: "Artist & Platform Connections", icon: Link2 },
   ];
 
   const visibleJobs = activeJobsOnly ? jobs.filter((j) => j.status !== "done") : jobs;
@@ -905,6 +909,8 @@ export default function App() {
               activeSlot={activeSlot}
             />
           )}
+
+          {view === "connections" && <ArtistConnections />}
 
           <footer className="pt-8 pb-4 border-t border-[#f4eae0]/10 flex flex-wrap items-center justify-between gap-3 text-xs text-[#938574]">
             <span>Nastor AI Studio · Lukulu Recordings · Ladysmith, South Africa</span>
