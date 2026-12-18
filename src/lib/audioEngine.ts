@@ -7,6 +7,8 @@ import { ChannelId, PatternChannel } from "../types/studio";
 class NastorAudioEngine {
   private ctx: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
+  private analyserL: AnalyserNode | null = null;
+  private analyserR: AnalyserNode | null = null;
   private masterGain: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private timerId: number | null = null;
@@ -22,7 +24,18 @@ class NastorAudioEngine {
       this.analyser = this.ctx.createAnalyser();
       this.analyser.fftSize = 256;
       this.analyser.smoothingTimeConstant = 0.78;
+      // Stereo tap for 60fps peak & RMS level meters
+      const splitter = this.ctx.createChannelSplitter(2);
+      this.analyserL = this.ctx.createAnalyser();
+      this.analyserR = this.ctx.createAnalyser();
+      this.analyserL.fftSize = 512;
+      this.analyserR.fftSize = 512;
+      this.analyserL.smoothingTimeConstant = 0.2;
+      this.analyserR.smoothingTimeConstant = 0.2;
       this.masterGain.connect(this.analyser);
+      this.masterGain.connect(splitter);
+      splitter.connect(this.analyserL, 0);
+      splitter.connect(this.analyserR, 1);
       this.analyser.connect(this.ctx.destination);
       this.noiseBuffer = this.createNoiseBuffer(this.ctx);
     }
@@ -44,6 +57,11 @@ class NastorAudioEngine {
 
   public getAnalyser(): AnalyserNode | null {
     return this.analyser;
+  }
+
+  public getStereoAnalysers(): { left: AnalyserNode; right: AnalyserNode } | null {
+    if (!this.analyserL || !this.analyserR) return null;
+    return { left: this.analyserL, right: this.analyserR };
   }
 
   public setMasterGain(val: number) {

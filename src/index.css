@@ -2,33 +2,35 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Nastor AI Studio · Variation 3 — Obsidian Slate Workspace
+ * Nastor AI Studio · Variation 2 — Lukulu Heritage Record House
  * Afro House, Afro-Tech & 3-Step Label from Ladysmith, South Africa
  */
 
 :root {
-  --bg: #0c0d10;
-  --canvas: #12151b;
-  --surface: #12151b;
-  --surface-2: #181d26;
-  --card: #181d26;
-  --recess: #0f1218;
-  --ink: #e8ecf4;
-  --ink-dim: #a9b3c4;
-  --ink-muted: #8b96a8;
-  --accent: #ff6b35;
-  --signal: #00f2a1;
-  --border: rgba(232, 236, 244, 0.08);
-  --border-strong: rgba(232, 236, 244, 0.16);
+  --bg: #15110d;
+  --canvas: #17120e;
+  --surface: #1e1813;
+  --surface-2: #271f19;
+  --card: #271f19;
+  --recess: #0c0907;
+  --ink: #fdfaf6;
+  --ink-dim: #b8a89b;
+  --ink-muted: #9e8e80;
+  --accent: #e8863c;
+  --ochre: #c87a32;
+  --signal: #c9f34a;
+  --line: rgba(248, 238, 228, 0.1);
+  --border: rgba(248, 238, 228, 0.1);
+  --border-strong: rgba(248, 238, 228, 0.2);
 
   /* Compatibility aliases */
   --color-base-dark: var(--bg);
-  --color-rail: var(--canvas);
+  --color-rail: var(--surface);
   --color-canvas-2: var(--canvas);
-  --color-panel: var(--card);
-  --color-panel-elevated: var(--surface-2);
+  --color-panel: var(--surface);
+  --color-panel-elevated: var(--card);
   --color-warm-amber: var(--accent);
-  --color-ochre: #ff804f;
+  --color-ochre: var(--ochre);
   --color-earth-red: #8e2b18;
   --color-oxide-light: #c8643a;
   --color-muted-gold: #c9a14a;
@@ -39,39 +41,43 @@
   --color-line-strong: var(--border-strong);
   --color-signal: var(--signal);
 
-  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: "Cormorant Garamond", Georgia, Cambria, serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 :root[data-theme="midnight"] {
   --bg: #080c14;
-  --canvas: #0e1420;
+  --canvas: #0c121e;
   --surface: #0e1420;
   --surface-2: #151f30;
   --card: #151f30;
-  --recess: #0a0f18;
+  --recess: #06090f;
   --ink: #edf4ff;
   --ink-dim: #a9b8cf;
   --ink-muted: #8293ae;
   --accent: #38bdf8;
+  --ochre: #60a5fa;
   --signal: #4ade80;
+  --line: rgba(237, 244, 255, 0.1);
   --border: rgba(237, 244, 255, 0.1);
   --border-strong: rgba(237, 244, 255, 0.2);
 }
 
 :root[data-theme="neon"] {
   --bg: #0b0712;
-  --canvas: #120c1d;
+  --canvas: #100a1a;
   --surface: #120c1d;
   --surface-2: #1a122a;
   --card: #1a122a;
-  --recess: #0d0815;
+  --recess: #08050d;
   --ink: #f5efff;
   --ink-dim: #c1b1d8;
   --ink-muted: #9685b3;
   --accent: #c084fc;
+  --ochre: #a855f7;
   --signal: #2dd4bf;
+  --line: rgba(245, 239, 255, 0.1);
   --border: rgba(245, 239, 255, 0.1);
   --border-strong: rgba(245, 239, 255, 0.22);
 }
@@ -89,11 +95,21 @@
 
   body {
     position: relative;
+    background-image:
+      radial-gradient(ellipse at 50% -20%, rgba(200, 122, 50, 0.15), transparent 70%),
+      repeating-linear-gradient(
+        45deg,
+        rgba(232, 134, 60, 0.015) 0px,
+        rgba(232, 134, 60, 0.015) 2px,
+        transparent 2px,
+        transparent 8px
+      );
+    background-attachment: fixed;
   }
 
   ::selection {
-    background: var(--accent);
-    color: var(--bg);
+    background: var(--ochre);
+    color: var(--ink);
   }
 
   h1,
@@ -123,7 +139,7 @@
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: var(--border-strong) var(--canvas);
+    scrollbar-color: var(--border-strong) var(--surface);
   }
 }
 
@@ -137,45 +153,75 @@
 }
 
 .studio-surface {
-  background-color: var(--card);
-  border: 1px solid var(--border);
+  background-color: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 6px;
 }
 
 .studio-surface-warm {
-  background-color: var(--canvas);
-  border: 1px solid var(--border);
+  background: linear-gradient(135deg, var(--surface) 0%, var(--canvas) 100%);
+  border: 1px solid var(--line);
   border-radius: 6px;
 }
 
 .studio-rail {
-  background-color: var(--canvas);
-  border-right: 1px solid var(--border);
+  background-color: var(--surface);
+  border-right: 1px solid var(--line);
 }
 
 .studio-header {
-  background-color: color-mix(in srgb, var(--canvas) 88%, transparent);
-  border-bottom: 1px solid var(--border);
-  backdrop-filter: blur(12px);
+  background-color: rgba(21, 17, 13, 0.85);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(10px);
 }
 
 .studio-panel-recess {
   background-color: var(--recess);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 4px;
+}
+
+.btn-wood {
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: 4px;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  transition: border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-wood:hover {
+  border-color: var(--ochre);
+}
+
+.btn-wood-primary {
+  background-color: var(--accent);
+  border: 1px solid var(--accent);
+  color: #120d0a;
+  border-radius: 4px;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-wood-primary:hover {
+  background-color: #f0954e;
 }
 
 .vinyl-ring-texture {
   background-image: repeating-radial-gradient(
     circle at 50% 50%,
-    rgba(232, 236, 244, 0.03) 0px,
-    rgba(232, 236, 244, 0.03) 1px,
+    rgba(248, 238, 228, 0.03) 0px,
+    rgba(248, 238, 228, 0.03) 1px,
     transparent 1px,
     transparent 4px
   );
 }
 
-/* Range input styled as sleek precision slate sliders */
+/* Range input styled as warm archival brass sliders */
 input[type="range"].studio-slider {
   -webkit-appearance: none;
   appearance: none;

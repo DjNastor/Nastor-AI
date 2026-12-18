@@ -86,6 +86,7 @@ import {
 } from "./lib/firestoreSync";
 import { BrandMark } from "./components/BrandMark";
 import { WaveformConsole } from "./components/WaveformConsole";
+import { LevelMeters } from "./components/LevelMeters";
 import { PatternDesk } from "./components/PatternDesk";
 import { PianoRoll } from "./components/PianoRoll";
 import { CopilotPanel } from "./components/CopilotDrawer";
@@ -776,106 +777,144 @@ export default function App() {
     { id: "settings", label: "Settings", icon: Settings },
   ];
 
-  const allNav = [...primaryNav, ...productionNav, ...systemNav];
   const visibleJobs = activeJobsOnly ? jobs.filter((j) => j.status !== "done") : jobs;
-  const viewTitle = allNav.find((n) => n.id === view)?.label ?? "Control room";
 
-  const renderNavGroup = (items: typeof primaryNav) => (
-    <div className="space-y-0.5">
-      {items.map((item) => {
-        const Icon = item.icon;
-        const active = view === item.id;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => {
-              setView(item.id);
-              setMobileNavOpen(false);
-            }}
-            aria-current={active ? "page" : undefined}
-            className={`w-full flex items-center justify-between gap-2 px-2.5 py-[7px] rounded-[6px] text-[13px] font-medium transition-colors whitespace-nowrap cursor-pointer border ${
-              active
-                ? "bg-[#ff6b35]/10 text-[#ff6b35] border-[#ff6b35]/25"
-                : "text-[#8b96a8] border-transparent hover:text-[#e8ecf4] hover:bg-[#e8ecf4]/[0.04]"
-            }`}
-          >
-            <span className="inline-flex items-center gap-2.5 min-w-0">
-              <Icon size={14} className={active ? "text-[#ff6b35] shrink-0" : "text-[#8b96a8] shrink-0"} />
-              <span className="truncate">{item.label}</span>
-            </span>
-            {item.tag && (
-              <span className="text-[9px] font-mono-tabular uppercase tracking-wider px-1.5 py-[2px] rounded-[3px] bg-[#ff6b35]/15 text-[#ff6b35] shrink-0">
-                {item.tag}
-              </span>
-            )}
-          </button>
-        );
-      })}
-    </div>
-  );
+  const mastheadLinks: Array<{ id: NavView | "copilot"; label: string }> = [
+    { id: "home", label: "Home" },
+    { id: "studio", label: "Studio" },
+    { id: "projects", label: "Projects" },
+    { id: "flbridge", label: "FL Bridge" },
+    { id: "library", label: "Library" },
+    { id: "presets", label: "Presets" },
+    { id: "copilot", label: "Copilot" },
+  ];
 
-  const sidebarContent = (
-    <div className="flex flex-col h-full px-3.5 py-4 gap-4">
-      <div className="flex items-center justify-between gap-2 pb-3.5 border-b border-[#e8ecf4]/8 shrink-0">
+  const subroutineLinks: Array<{ id: NavView; label: string; meta: string; accent?: boolean }> = [
+    { id: "assistant", label: "AI Assistant", meta: "Gemini" },
+    { id: "lyrics", label: "Lyrics Suite", meta: "isiZulu" },
+    { id: "prompts", label: "Prompts Desk", meta: "Recipes" },
+    { id: "coverart", label: "Cover Art Foundry", meta: "Hi-Res" },
+    { id: "calendar", label: "Release Calendar", meta: "Albums" },
+    { id: "reference", label: "Reference DNA", meta: "Compare" },
+    { id: "mastering", label: "Mastering Engine", meta: `${activeProject.headroomDb.toFixed(1)} dB` },
+    { id: "plugins", label: "Plugin Lab", meta: "Patcher" },
+    { id: "integrations", label: "Drive & Gmail", meta: accessToken ? "Linked" : "Connect", accent: Boolean(accessToken) },
+    { id: "flbridge", label: "FL Cloud Bridge", meta: "Desk OK", accent: true },
+    { id: "settings", label: "Label & Settings", meta: "Profile" },
+  ];
+
+  const drawerContent = (
+    <div className="flex flex-col h-full px-4 py-5 gap-4">
+      <div className="flex items-center justify-between gap-2 pb-4 border-b border-[#f8eee4]/10 shrink-0">
         <button
           type="button"
           onClick={() => {
             setView("home");
             setMobileNavOpen(false);
           }}
-          className="cursor-pointer min-w-0"
+          className="cursor-pointer min-w-0 text-left"
         >
-          <BrandMark subtitle="Lukulu Workspace" />
+          <BrandMark />
+          <p className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] text-[#c87a32] mt-1">
+            Lukulu Recordings · Ladysmith
+          </p>
         </button>
         <button
           type="button"
           onClick={() => setMobileNavOpen(false)}
           aria-label="Close navigation"
-          className="lg:hidden text-[#8b96a8] hover:text-[#e8ecf4] p-1 rounded-[4px] border border-[#e8ecf4]/12 cursor-pointer"
+          className="text-[#9e8e80] hover:text-[#fdfaf6] p-1.5 rounded-[4px] border border-[#f8eee4]/12 cursor-pointer"
         >
           <X size={15} />
         </button>
       </div>
 
-      <nav className="space-y-4 flex-1 overflow-y-auto pr-0.5" aria-label="Studio navigation">
-        <div className="space-y-1">
-          <p className="px-2.5 text-[9.5px] font-mono-tabular uppercase tracking-[0.12em] text-[#8b96a8]">
-            Studio
-          </p>
-          {renderNavGroup(primaryNav)}
-        </div>
-        <div className="space-y-1">
-          <p className="px-2.5 text-[9.5px] font-mono-tabular uppercase tracking-[0.12em] text-[#8b96a8]">
-            Production
-          </p>
-          {renderNavGroup(productionNav)}
-        </div>
-        <div className="space-y-1">
-          <p className="px-2.5 text-[9.5px] font-mono-tabular uppercase tracking-[0.12em] text-[#8b96a8]">
-            System
-          </p>
-          {renderNavGroup(systemNav)}
-        </div>
+      <nav className="space-y-5 flex-1 overflow-y-auto pr-1" aria-label="Studio navigation">
+        {[
+          { heading: "Core Desk", items: primaryNav },
+          { heading: "Production Suite", items: productionNav },
+          { heading: "System & Connections", items: systemNav },
+        ].map((group) => (
+          <div key={group.heading} className="space-y-1">
+            <p className="px-2.5 text-[10px] font-mono-tabular uppercase tracking-[0.12em] text-[#c87a32] mb-1.5">
+              {group.heading}
+            </p>
+            <div className="space-y-0.5">
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = view === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setView(item.id);
+                      setMobileNavOpen(false);
+                    }}
+                    aria-current={active ? "page" : undefined}
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[4px] text-[13px] font-medium transition-colors whitespace-nowrap cursor-pointer border ${
+                      active
+                        ? "bg-[#e8863c]/12 text-[#e8863c] border-[#e8863c]/30"
+                        : "text-[#b8a89b] border-transparent hover:text-[#fdfaf6] hover:bg-[#f8eee4]/[0.04]"
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2.5 min-w-0">
+                      <Icon size={14} className={active ? "text-[#e8863c] shrink-0" : "text-[#9e8e80] shrink-0"} />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {item.tag && (
+                      <span className="text-[9px] font-mono-tabular uppercase tracking-wider text-[#c87a32] shrink-0">
+                        {item.tag}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
-      <div className="space-y-3 pt-3 border-t border-[#e8ecf4]/8 shrink-0">
+      <div className="space-y-3 pt-3.5 border-t border-[#f8eee4]/10 shrink-0">
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setMobileNavOpen(false);
+              setPaletteOpen(true);
+            }}
+            className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-[4px] border border-[#f8eee4]/10 bg-[#0c0907] text-[11px] text-[#b8a89b] hover:text-[#fdfaf6] hover:border-[#c87a32] cursor-pointer"
+          >
+            <Search size={12} />
+            <span>Search</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileNavOpen(false);
+              setShortcutsOpen(true);
+            }}
+            className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-[4px] border border-[#f8eee4]/10 bg-[#0c0907] text-[11px] text-[#b8a89b] hover:text-[#fdfaf6] hover:border-[#c87a32] cursor-pointer"
+          >
+            <Keyboard size={12} />
+            <span>Shortcuts</span>
+          </button>
+        </div>
+
         <button
           type="button"
-          onClick={() => setShortcutsOpen(true)}
-          className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[4px] border border-[#e8ecf4]/8 bg-[#0f1218] text-xs text-[#a9b3c4] hover:text-[#e8ecf4] hover:border-[#e8ecf4]/16 cursor-pointer"
+          onClick={() => {
+            setMobileNavOpen(false);
+            setPresetModalOpen(true);
+          }}
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-[4px] border border-[#e8863c]/35 bg-[#271f19] text-xs font-medium text-[#fdfaf6] hover:border-[#e8863c] cursor-pointer"
         >
-          <span className="inline-flex items-center gap-2">
-            <Keyboard size={13} className="text-[#8b96a8]" />
-            Shortcuts
-          </span>
-          <kbd className="font-mono-tabular text-[10px] px-1.5 py-0.5 rounded-[3px] bg-[#181d26] border border-[#e8ecf4]/12 text-[#e8ecf4]">
-            ?
-          </kbd>
+          <Sliders size={13} className="text-[#e8863c]" />
+          <span>Preset Library (Routing & VST)</span>
         </button>
 
-        <div className="flex items-center gap-2.5 px-1">
-          <div className="h-8 w-8 rounded-full overflow-hidden border border-[#e8ecf4]/16 bg-[#181d26] shrink-0">
+        <div className="flex items-center gap-2.5 px-1 pt-1">
+          <div className="h-8 w-8 rounded-full overflow-hidden border border-[#f8eee4]/16 bg-[#271f19] shrink-0">
             <img
               src={authUser?.photoURL || ASSETS.avatar}
               alt={authUser?.displayName || "DJ Nastor portrait"}
@@ -884,10 +923,10 @@ export default function App() {
             />
           </div>
           <div className="min-w-0">
-            <p className="text-[12.5px] font-semibold text-[#e8ecf4] truncate leading-tight">
+            <p className="text-[12.5px] font-semibold text-[#fdfaf6] truncate leading-tight">
               {authUser?.displayName || soundProfile.producerName || "DJ Nastor"}
             </p>
-            <p className={`text-[10px] font-mono-tabular truncate ${authUser ? "text-[#00f2a1]" : "text-[#8b96a8]"}`}>
+            <p className={`text-[10px] font-mono-tabular truncate ${authUser ? "text-[#c9f34a]" : "text-[#9e8e80]"}`}>
               {authUser ? "Cloud Synced" : "Offline Local"}
             </p>
           </div>
@@ -897,72 +936,59 @@ export default function App() {
   );
 
   const jobsQueueCard = (
-    <section className="studio-surface p-5 flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3 pb-3 border-b border-[#e8ecf4]/8">
-        <div className="min-w-0">
-          <p className="text-[10px] font-mono-tabular uppercase tracking-[0.12em] text-[#8b96a8]">
+    <section className="studio-surface p-5 flex flex-col gap-3.5">
+      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#f8eee4]/10">
+        <div>
+          <p className="text-[10px] font-mono-tabular uppercase tracking-[0.12em] text-[#c87a32]">
             Studio Queue
           </p>
-          <h2 className="font-display text-lg font-bold text-[#e8ecf4] tracking-tight">
-            Recent Jobs
+          <h2 className="font-display text-2xl font-semibold text-[#fdfaf6] leading-tight">
+            Session Queue
           </h2>
         </div>
         <button
           type="button"
           onClick={() => setActiveJobsOnly((v) => !v)}
-          className={`px-2.5 py-1 rounded-[4px] border text-[10px] font-mono-tabular uppercase tracking-wider whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`px-2.5 py-1 rounded-[4px] border text-[10px] font-mono-tabular uppercase tracking-wider whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
             activeJobsOnly
-              ? "bg-[#ff6b35] text-[#0c0d10] border-[#ff6b35] font-bold"
-              : "bg-[#0f1218] text-[#a9b3c4] border-[#e8ecf4]/12 hover:text-[#e8ecf4] hover:border-[#e8ecf4]/25"
+              ? "bg-[#e8863c] text-[#120d0a] border-[#e8863c] font-semibold"
+              : "bg-[#271f19] text-[#b8a89b] border-[#f8eee4]/12 hover:text-[#fdfaf6] hover:border-[#c87a32]"
           }`}
         >
           {activeJobsOnly ? "Active" : "Filter"}
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div className="divide-y divide-[#f8eee4]/10">
         {visibleJobs.length === 0 ? (
-          <p className="py-4 text-xs text-[#8b96a8]">No active jobs in queue.</p>
+          <p className="py-4 text-xs text-[#9e8e80]">No active jobs in queue.</p>
         ) : (
           visibleJobs.map((job) => (
-            <div
-              key={job.id}
-              className="rounded-[4px] bg-[#0f1218] border border-[#e8ecf4]/8 p-3 flex items-center justify-between gap-3"
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
+            <div key={job.id} className="py-3 first:pt-1 last:pb-1 space-y-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-[13px] font-medium text-[#fdfaf6] truncate inline-flex items-center gap-2">
+                  {job.status === "live" ? (
+                    <Activity size={12} className="text-[#c9f34a] shrink-0" />
+                  ) : job.status === "done" ? (
+                    <Check size={12} className="text-[#e8863c] shrink-0" />
+                  ) : (
+                    <Clock3 size={12} className="text-[#9e8e80] shrink-0" />
+                  )}
+                  <span className="truncate">{job.title}</span>
+                </span>
                 <span
-                  className={`h-7 w-7 rounded-[4px] border flex items-center justify-center shrink-0 ${
+                  className={`text-[10.5px] font-mono-tabular uppercase shrink-0 ${
                     job.status === "live"
-                      ? "bg-[#00f2a1]/10 border-[#00f2a1]/35 text-[#00f2a1]"
+                      ? "text-[#c9f34a]"
                       : job.status === "done"
-                      ? "bg-[#ff6b35]/10 border-[#ff6b35]/35 text-[#ff6b35]"
-                      : "bg-[#181d26] border-[#e8ecf4]/10 text-[#8b96a8]"
+                      ? "text-[#e8863c]"
+                      : "text-[#9e8e80]"
                   }`}
                 >
-                  {job.status === "live" ? (
-                    <Activity size={13} />
-                  ) : job.status === "done" ? (
-                    <Check size={13} />
-                  ) : (
-                    <Clock3 size={13} />
-                  )}
+                  {job.status === "live" ? "Live" : job.status === "done" ? "Done" : "Wait"}
                 </span>
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-[#e8ecf4] truncate">{job.title}</p>
-                  <p className="text-[10.5px] text-[#8b96a8] truncate">{job.subtitle}</p>
-                </div>
               </div>
-              <span
-                className={`text-[10px] font-mono-tabular uppercase shrink-0 ${
-                  job.status === "live"
-                    ? "text-[#00f2a1]"
-                    : job.status === "done"
-                    ? "text-[#ff6b35]"
-                    : "text-[#8b96a8]"
-                }`}
-              >
-                {job.status === "live" ? "Live" : job.status === "done" ? "Done" : "Wait"}
-              </span>
+              <p className="text-[11px] text-[#b8a89b] leading-snug pl-5">{job.subtitle}</p>
             </div>
           ))
         )}
@@ -971,96 +997,101 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#0c0d10]">
-      {/* Full-height Obsidian Slate Sidebar */}
-      <aside className="hidden lg:block w-[250px] shrink-0 studio-rail sticky top-0 h-screen">
-        {sidebarContent}
-      </aside>
+    <div className="min-h-screen flex flex-col">
+      {/* Editorial Masthead Header (Variation 2) */}
+      <header className="studio-header sticky top-0 z-30 h-16 px-4 sm:px-6 lg:px-10 flex items-center justify-between gap-6 shrink-0">
+        <div className="flex items-center gap-3 min-w-0 shrink-0">
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            aria-label="Open studio navigation"
+            className="h-9 w-9 rounded-[4px] border border-[#f8eee4]/12 bg-[#271f19] text-[#b8a89b] hover:text-[#fdfaf6] hover:border-[#c87a32] flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <Menu size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("home")}
+            className="cursor-pointer min-w-0 text-left"
+          >
+            <BrandMark subtitle="Lukulu Recordings · Ladysmith" />
+          </button>
+        </div>
 
+        <nav className="hidden lg:flex items-center gap-6 text-[12px] uppercase tracking-[0.08em] shrink-0" aria-label="Primary">
+          {mastheadLinks.map((link) => {
+            const isActive = link.id === "copilot" ? copilotOpen : view === link.id;
+            return (
+              <button
+                key={link.id}
+                type="button"
+                onClick={() => {
+                  if (link.id === "copilot") {
+                    setCopilotOpen(true);
+                  } else {
+                    setView(link.id);
+                  }
+                }}
+                aria-current={isActive && link.id !== "copilot" ? "page" : undefined}
+                className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer border-b ${
+                  isActive
+                    ? "text-[#e8863c] border-[#e8863c]"
+                    : "text-[#b8a89b] border-transparent hover:text-[#fdfaf6]"
+                }`}
+              >
+                {link.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            aria-label="Search studio tools"
+            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] bg-[#271f19] border border-[#f8eee4]/10 text-[11px] font-mono-tabular text-[#b8a89b] hover:text-[#fdfaf6] hover:border-[#c87a32] whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Search size={12} />
+            <span className="hidden xl:inline">Search</span>
+            <kbd className="text-[9.5px] text-[#9e8e80]">⌘K</kbd>
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("mastering")}
+            className="btn-wood-primary px-4 py-1.5 text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Download size={13} />
+            Export
+          </button>
+        </div>
+      </header>
+
+      {/* Slide-Over Full Studio Navigation Drawer */}
       {mobileNavOpen && (
         <div
-          className="fixed inset-0 z-50 lg:hidden bg-black/75 backdrop-blur-xs flex"
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px] flex"
           onClick={() => setMobileNavOpen(false)}
         >
-          <aside className="w-[260px] h-full studio-rail" onClick={(e) => e.stopPropagation()}>
-            {sidebarContent}
+          <aside className="w-[280px] h-full studio-rail shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            {drawerContent}
           </aside>
         </div>
       )}
 
-      {/* Right Main Column */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
-        <header className="studio-header sticky top-0 z-30 h-14 px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen(true)}
-              aria-label="Open navigation"
-              className="lg:hidden h-8 w-8 rounded-[4px] border border-[#e8ecf4]/16 text-[#a9b3c4] hover:text-[#e8ecf4] flex items-center justify-center shrink-0 cursor-pointer"
-            >
-              <Menu size={17} />
-            </button>
-            <div className="flex items-center gap-2 text-[12.5px] font-mono-tabular min-w-0">
-              <span className="text-[#8b96a8] whitespace-nowrap shrink-0 hidden sm:inline">
-                Lukulu Recordings
-              </span>
-              <span className="text-[#8b96a8]/50 hidden sm:inline" aria-hidden="true">/</span>
-              <span className="text-[#8b96a8] whitespace-nowrap shrink-0 sm:hidden">
-                {viewTitle}
-              </span>
-              <span className="font-semibold text-[#e8ecf4] truncate">
-                {activeProject.title}
-              </span>
-              <span className="hidden md:inline-block ml-1.5 text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-[3px] bg-[#181d26] border border-[#e8ecf4]/10 text-[#8b96a8] shrink-0">
-                {viewTitle}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setPresetModalOpen(true)}
-              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-[#181d26] border border-[#e8ecf4]/12 text-xs text-[#e8ecf4] hover:border-[#ff6b35]/60 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-            >
-              <Sliders size={13} className="text-[#ff6b35]" />
-              <span>Presets</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setPaletteOpen(true)}
-              className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-[4px] bg-[#181d26] border border-[#e8ecf4]/12 text-xs text-[#a9b3c4] hover:text-[#e8ecf4] hover:border-[#e8ecf4]/25 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-            >
-              <Search size={13} />
-              <span>Search tools</span>
-              <kbd className="font-mono-tabular text-[10px] text-[#8b96a8] ml-0.5 border border-[#e8ecf4]/12 rounded-[3px] px-1">
-                Ctrl K
-              </kbd>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setView("mastering")}
-              className="px-3.5 py-1.5 rounded-[4px] bg-[#ff6b35] text-[#0c0d10] hover:bg-[#ff804f] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-            >
-              <Download size={13} />
-              Export Track
-            </button>
-          </div>
-        </header>
-
-        <main className="flex-1 min-w-0 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-5 space-y-5">
+      {/* Main Content Stage */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <main className="flex-1 min-w-0 w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-6 space-y-6">
           {syncNotice && (
-            <div className="rounded-[6px] border border-[#ff6b35]/40 bg-[#ff6b35]/10 px-4 py-2.5 text-xs text-[#e8ecf4] flex items-center justify-between gap-3">
+            <div className="rounded-[6px] border border-[#e8863c]/40 bg-[#e8863c]/10 px-4 py-2.5 text-xs text-[#fdfaf6] flex items-center justify-between gap-3">
               <span className="inline-flex items-center gap-2">
-                <AlertTriangle size={14} className="text-[#ff6b35] shrink-0" />
+                <AlertTriangle size={14} className="text-[#e8863c] shrink-0" />
                 {syncNotice}
               </span>
               <button
                 type="button"
                 onClick={() => setSyncNotice(null)}
-                className="text-[#a9b3c4] hover:text-[#e8ecf4] uppercase text-[10px] font-mono-tabular tracking-wider cursor-pointer"
+                className="text-[#b8a89b] hover:text-[#fdfaf6] uppercase text-[10px] font-mono-tabular tracking-wider cursor-pointer"
               >
                 Dismiss
               </button>
@@ -1068,239 +1099,249 @@ export default function App() {
           )}
 
           {view === "home" && (
-            <>
-              {/* Sleek Horizontal Hero Panel */}
-              <section className="relative overflow-hidden rounded-[6px] border border-[#e8ecf4]/10 bg-gradient-to-r from-[#181d26] via-[#151922] to-[#12151b]">
-                <img
-                  src={ASSETS.studioBanner}
-                  alt="Lukulu Recordings control room at dusk"
-                  referrerPolicy="no-referrer"
-                  className="absolute inset-y-0 right-0 w-full lg:w-[55%] h-full object-cover opacity-30 pointer-events-none"
-                />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#181d26] via-[#181d26]/88 to-[#12151b]/55 pointer-events-none" />
-                <div className="relative z-10 px-6 py-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-                  <div className="space-y-1.5 max-w-2xl">
-                    <p className="text-[10.5px] font-mono-tabular uppercase tracking-[0.12em] text-[#ff6b35]">
-                      Active Session · {activeProject.catalog} · {bpm} BPM · {activeProject.musicalKey}
-                    </p>
-                    <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#e8ecf4] tracking-tight leading-tight">
+            <div className="grid grid-cols-1 xl:grid-cols-[300px_1fr_300px] gap-6 items-start">
+              {/* Left Column: Session Master, Subroutines & Ecosystem */}
+              <div className="flex flex-col gap-5 min-w-0">
+                <section className="studio-surface p-5">
+                  <p className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] text-[#c87a32] mb-1.5">
+                    Session Master
+                  </p>
+                  <h2 className="font-display text-[1.95rem] font-semibold leading-[1.08] text-[#fdfaf6]">
+                    {activeProject.title}
+                  </h2>
+                  <p className="text-xs text-[#b8a89b] mt-1">
+                    {activeProject.catalog} · {activeProject.genre}
+                  </p>
+
+                  <dl className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-[#f8eee4]/10 font-mono-tabular">
+                    <div>
+                      <dt className="text-[9.5px] uppercase text-[#9e8e80]">Tempo</dt>
+                      <dd className="text-sm font-semibold text-[#fdfaf6] mt-0.5">{bpm}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[9.5px] uppercase text-[#9e8e80]">Key</dt>
+                      <dd className="text-sm font-semibold text-[#fdfaf6] mt-0.5 truncate">{activeProject.musicalKey.replace(" minor", " min").replace(" major", " maj")}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[9.5px] uppercase text-[#9e8e80]">Target</dt>
+                      <dd className="text-sm font-semibold text-[#e8863c] mt-0.5 truncate">{activeProject.goal}</dd>
+                    </div>
+                  </dl>
+
+                  <div className="mt-4 pt-3 border-t border-[#f8eee4]/10 flex items-center justify-between gap-2">
+                    <span className="text-xs text-[#b8a89b]">Groove Index</span>
+                    <span className="font-mono-tabular text-xs font-semibold text-[#c9f34a]">
+                      {patternStats.grooveScore} / {patternStats.grooveScore >= 85 ? "LOCKED" : "OPEN"}
+                    </span>
+                  </div>
+                </section>
+
+                <section className="studio-surface p-5">
+                  <p className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] text-[#c87a32] mb-2">
+                    Production Subroutines
+                  </p>
+                  <div className="divide-y divide-[#f8eee4]/10 text-[12.5px]">
+                    {subroutineLinks.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setView(item.id)}
+                        className="w-full py-2 flex items-center justify-between gap-2 text-left text-[#fdfaf6] hover:text-[#e8863c] transition-colors cursor-pointer"
+                      >
+                        <span className="truncate">{item.label}</span>
+                        <span
+                          className={`font-mono-tabular text-[11px] shrink-0 ${
+                            item.accent ? "text-[#e8863c]" : "text-[#9e8e80]"
+                          }`}
+                        >
+                          {item.meta}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="studio-surface p-5 space-y-3">
+                  <p className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] text-[#c87a32]">
+                    Lukulu Ecosystem
+                  </p>
+                  <div className="space-y-3">
+                    {[
+                      {
+                        title: "Lukulu Recordings",
+                        desc: "Track masters, release briefs, and catalog artwork.",
+                        onClick: () => setView("projects"),
+                      },
+                      {
+                        title: "Lukulu Academy",
+                        desc: "Afro House & 3-Step pocket lessons and vocal pacing.",
+                        onClick: () => setView("library"),
+                      },
+                      {
+                        title: "Lukulu Store",
+                        desc: "Custom VST3/JUCE presets, Patcher chains & sample banks.",
+                        onClick: () => setView("plugins"),
+                      },
+                    ].map((eco) => (
+                      <button
+                        key={eco.title}
+                        type="button"
+                        onClick={eco.onClick}
+                        className="w-full text-left group cursor-pointer"
+                      >
+                        <h3 className="font-sans text-[13px] font-semibold text-[#fdfaf6] group-hover:text-[#e8863c] transition-colors">
+                          {eco.title}
+                        </h3>
+                        <p className="text-[11.5px] text-[#b8a89b] leading-snug mt-0.5">{eco.desc}</p>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              </div>
+
+              {/* Center Column: Editorial Mission, Waveform & Pattern Desk */}
+              <div className="flex flex-col gap-5 min-w-0">
+                <section className="relative overflow-hidden studio-surface-warm p-6 sm:p-7">
+                  <img
+                    src={ASSETS.studioBanner}
+                    alt="Lukulu Recordings heritage studio"
+                    referrerPolicy="no-referrer"
+                    className="absolute inset-y-0 right-0 w-full md:w-[50%] h-full object-cover opacity-20 pointer-events-none"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#1e1813] via-[#1e1813]/92 to-[#17120e]/60 pointer-events-none" />
+                  <div className="relative z-10 space-y-3">
+                    <span className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] text-[#c87a32] block">
+                      Production Mission
+                    </span>
+                    <h1 className="font-display text-4xl sm:text-[2.95rem] font-semibold leading-[1.02] tracking-[-0.02em] text-[#fdfaf6]">
                       One clear next move.
                     </h1>
-                    <p className="text-[13px] text-[#a9b3c4] leading-relaxed">
-                      Upload the source, dial the pocket in Pattern Desk, get grounded Afro House, Afro-Tech & 3-Step advice, and export release-ready stems.
+                    <p className="text-[13px] text-[#b8a89b] leading-relaxed max-w-[580px]">
+                      Upload the source, choose the mission, get producer decisions grounded in Afro House, Afro-Tech & 3-Step craft, then back up and export the right versions.
                     </p>
+                    <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setView("projects")}
+                        className="btn-wood-primary px-4 py-2 text-xs whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Start project
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCopilotOpen(true)}
+                        className="btn-wood px-4 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <Sparkles size={13} className="text-[#e8863c]" />
+                        Ask Copilot
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setView("integrations")}
+                        className="btn-wood px-4 py-2 text-xs whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Drive, Gmail & FL Cloud
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                    {activeProject.coverUrl && (
-                      <div className="hidden xl:flex items-center gap-2.5 pr-3 mr-1 border-r border-[#e8ecf4]/10">
-                        <img
-                          src={activeProject.coverUrl}
-                          alt={`${activeProject.title} cover`}
-                          referrerPolicy="no-referrer"
-                          className="h-10 w-10 rounded-[4px] object-cover border border-[#e8ecf4]/16 shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <p className="text-xs font-semibold text-[#e8ecf4] truncate max-w-[140px]">
-                            {activeProject.title}
-                          </p>
-                          <p className="text-[10px] font-mono-tabular text-[#00f2a1]">
-                            {activeProject.goal}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setView("projects")}
-                      className="px-4 py-2 rounded-[4px] bg-[#ff6b35] text-[#0c0d10] hover:bg-[#ff804f] text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-                    >
-                      Start project
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCopilotOpen(true)}
-                      className="px-4 py-2 rounded-[4px] bg-[#0f1218]/80 border border-[#e8ecf4]/16 text-[#e8ecf4] hover:border-[#ff6b35]/60 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-                    >
-                      <Sparkles size={13} className="text-[#ff6b35]" />
-                      Ask Copilot
-                    </button>
-                  </div>
-                </div>
-              </section>
+                </section>
 
-              {/* Balanced 2-Column Middle Row: Waveform + Live Phase */}
-              <WaveformConsole
-                project={{ ...activeProject, bpm }}
-                selectedSectionId={selectedSectionId}
-                onSelectSection={setSelectedSectionId}
-                isPlaying={isPlaying}
-                onTogglePlay={togglePlay}
-                progressPct={trackProgressPct}
-                onSeekPct={setTrackProgressPct}
-                grooveScore={patternStats.grooveScore}
-                onAskCopilot={askCopilotWithPrompt}
-              />
+                <WaveformConsole
+                  project={{ ...activeProject, bpm }}
+                  selectedSectionId={selectedSectionId}
+                  onSelectSection={setSelectedSectionId}
+                  isPlaying={isPlaying}
+                  onTogglePlay={togglePlay}
+                  progressPct={trackProgressPct}
+                  onSeekPct={setTrackProgressPct}
+                  grooveScore={patternStats.grooveScore}
+                  onAskCopilot={askCopilotWithPrompt}
+                />
 
-              {/* Compact Pattern Desk */}
-              <PatternDesk
-                bpm={bpm}
-                onChangeBpm={setBpm}
-                swing={swing}
-                onChangeSwing={setSwing}
-                channels={channels}
-                onChangeChannels={setChannels}
-                activeSlot={activeSlot}
-                onChangeSlot={setActiveSlot}
-                isPlaying={isPlaying}
-                currentStep={currentStep}
-                onTogglePlay={togglePlay}
-                activePreset={activePreset}
-                onApplyPreset={handleApplyPreset}
-                onReset={() => handleApplyPreset(activePreset)}
-                onAskCopilot={askCopilotWithPrompt}
-              />
+                <PatternDesk
+                  bpm={bpm}
+                  onChangeBpm={setBpm}
+                  swing={swing}
+                  onChangeSwing={setSwing}
+                  channels={channels}
+                  onChangeChannels={setChannels}
+                  activeSlot={activeSlot}
+                  onChangeSlot={setActiveSlot}
+                  isPlaying={isPlaying}
+                  currentStep={currentStep}
+                  onTogglePlay={togglePlay}
+                  activePreset={activePreset}
+                  onApplyPreset={handleApplyPreset}
+                  onReset={() => handleApplyPreset(activePreset)}
+                  onAskCopilot={askCopilotWithPrompt}
+                />
+              </div>
 
-              {/* Quick Studio Actions Strip */}
-              <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {[
-                  {
-                    icon: Upload,
-                    title: "Upload & transcribe",
-                    desc: "Drop MP3, WAV, FLP packages, or voice memos for local analysis & isiZulu transcription.",
-                    onClick: () => setView("projects"),
-                  },
-                  {
-                    icon: Plug,
-                    title: "Drive, Gmail & FL Cloud",
-                    desc: "Browse Google Drive backups, send studio updates, and review FL Cloud sync notes.",
-                    onClick: () => setView("integrations"),
-                  },
-                  {
-                    icon: Sparkles,
-                    title: "Ask Copilot",
-                    desc: "Get the next production decision grounded in your personal sound profile.",
-                    onClick: () => setCopilotOpen(true),
-                  },
-                ].map((card) => {
-                  const Icon = card.icon;
-                  return (
-                    <button
-                      key={card.title}
-                      type="button"
-                      onClick={card.onClick}
-                      className="studio-surface p-4 text-left flex items-start gap-3.5 hover:border-[#ff6b35]/50 transition-colors cursor-pointer group"
-                    >
-                      <div className="h-9 w-9 rounded-[4px] bg-[#0f1218] border border-[#ff6b35]/30 text-[#ff6b35] flex items-center justify-center shrink-0">
-                        <Icon size={16} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <h3 className="font-display text-sm font-semibold text-[#e8ecf4] group-hover:text-[#ff6b35] transition-colors">
-                            {card.title}
-                          </h3>
-                          <ChevronRight size={14} className="text-[#8b96a8] shrink-0" />
-                        </div>
-                        <p className="text-[11.5px] text-[#8b96a8] leading-relaxed mt-1">
-                          {card.desc}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </section>
-
-              {/* Recent Jobs Strip */}
-              {jobsQueueCard}
-
-              {/* Lukulu Ecosystem Row */}
-              <section className="space-y-3 pt-1">
-                <div className="flex items-end justify-between gap-4 border-b border-[#e8ecf4]/8 pb-2.5">
-                  <div>
-                    <p className="text-[10px] font-mono-tabular uppercase tracking-[0.12em] text-[#8b96a8]">
-                      Lukulu Ecosystem
+              {/* Right Column: Stereo Motion & Phase + Studio Queue */}
+              <div className="flex flex-col gap-5 min-w-0">
+                <section className="studio-surface p-5 space-y-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] text-[#c87a32]">
+                      Stereo Motion & Phase
                     </p>
-                    <h2 className="font-display text-lg font-bold tracking-tight text-[#e8ecf4]">
-                      One home for production, craft & releases
-                    </h2>
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                  {[
-                    {
-                      num: "01",
-                      title: "Lukulu Recordings",
-                      desc: "Track masters, release briefs, and catalog artwork.",
-                      img: ASSETS.artistArt,
-                      action: () => setView("projects"),
-                    },
-                    {
-                      num: "02",
-                      title: "Lukulu Academy",
-                      desc: "Afro House & 3-Step lessons, pocket studies, and vocal pacing.",
-                      img: ASSETS.vocalBooth,
-                      action: () => setView("library"),
-                    },
-                    {
-                      num: "03",
-                      title: "Lukulu Store",
-                      desc: "Custom VST3/JUCE presets, Patcher chains, and sample packs.",
-                      img: ASSETS.coverDigitalRetro,
-                      action: () => setView("plugins"),
-                    },
-                    {
-                      num: "04",
-                      title: "Artist Workspace",
-                      desc: "DJ Nastor sessions, lyrics, schedules & Google Drive sync.",
-                      img: ASSETS.avatar,
-                      action: () => setView("calendar"),
-                    },
-                  ].map((item) => (
                     <button
-                      key={item.title}
                       type="button"
-                      onClick={item.action}
-                      className="rounded-[4px] bg-[#181d26] border border-[#e8ecf4]/8 overflow-hidden text-left hover:border-[#ff6b35]/50 transition-colors group cursor-pointer flex flex-col"
+                      onClick={() => setView("mastering")}
+                      className="text-[10.5px] font-mono-tabular text-[#b8a89b] hover:text-[#e8863c] cursor-pointer"
                     >
-                      <div className="relative h-24 overflow-hidden border-b border-[#e8ecf4]/8">
-                        <img
-                          src={item.img}
-                          alt={item.title}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#0c0d10] via-[#0c0d10]/35 to-transparent" />
-                        <span className="absolute top-2 left-2 rounded-[3px] font-mono-tabular text-[10px] px-1.5 py-0.5 bg-[#0c0d10]/85 border border-[#e8ecf4]/16 text-[#ff6b35]">
-                          {item.num}
-                        </span>
-                      </div>
-                      <div className="p-3.5 space-y-1 flex-1">
-                        <h3 className="font-display text-[13px] font-semibold text-[#e8ecf4] group-hover:text-[#ff6b35] transition-colors">
-                          {item.title}
-                        </h3>
-                        <p className="text-[11px] text-[#8b96a8] leading-snug">{item.desc}</p>
-                      </div>
+                      Meters →
                     </button>
-                  ))}
-                </div>
-              </section>
-            </>
+                  </div>
+                  <div className="h-[132px] border border-[#f8eee4]/10 rounded-[4px] bg-[#0c0907] flex items-center justify-center relative">
+                    <svg width="88" height="88" viewBox="0 0 100 100" aria-hidden="true">
+                      <circle cx="50" cy="50" r="44" fill="none" stroke="rgba(248,238,228,0.1)" strokeWidth="1" />
+                      <line x1="50" y1="6" x2="50" y2="94" stroke="rgba(248,238,228,0.1)" strokeWidth="1" />
+                      <line x1="6" y1="50" x2="94" y2="50" stroke="rgba(248,238,228,0.1)" strokeWidth="1" />
+                      <path
+                        d="M30 42 Q 50 18 72 44 T 38 72"
+                        fill="none"
+                        stroke="#c87a32"
+                        strokeWidth="1.6"
+                      />
+                    </svg>
+                    <span className="absolute bottom-2 right-2.5 font-mono-tabular text-[10px] text-[#c9f34a]">
+                      {activeProject.phaseValue >= 0 ? "+" : ""}
+                      {activeProject.phaseValue.toFixed(2)} PHASE
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between font-mono-tabular text-[11px] text-[#fdfaf6] pt-0.5">
+                    <span>HEADROOM: {activeProject.headroomDb.toFixed(1)} dB</span>
+                    <span>DYNAMICS: {activeProject.dynamicsLu.toFixed(1)} LU</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setView("studio")}
+                    className="w-full btn-wood py-1.5 text-xs cursor-pointer"
+                  >
+                    Open Live Meters & Piano Roll
+                  </button>
+                </section>
+
+                {jobsQueueCard}
+              </div>
+            </div>
           )}
 
           {view === "studio" && (
             <div className="space-y-5">
-              <div className="border-b border-[#e8ecf4]/8 pb-3 flex flex-wrap items-end justify-between gap-3">
+              <div className="border-b border-[#fdfaf6]/8 pb-3 flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <p className="text-[10px] font-mono-tabular uppercase tracking-[0.12em] text-[#ff6b35] mb-1">
+                  <p className="text-[10px] font-mono-tabular uppercase tracking-[0.12em] text-[#e8863c] mb-1">
                     Studio Desk · Real-time Web Audio
                   </p>
-                  <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#e8ecf4] tracking-tight">
+                  <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#fdfaf6] tracking-tight">
                     Arrangement & pattern console
                   </h1>
                 </div>
                 <button
                   type="button"
                   onClick={() => setPresetModalOpen(true)}
-                  className="px-3.5 py-2 rounded-[4px] bg-[#181d26] border border-[#ff6b35]/40 text-[11px] font-mono-tabular font-semibold text-[#ff6b35] hover:bg-[#ff6b35] hover:text-[#0c0d10] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3.5 py-2 rounded-[4px] bg-[#271f19] border border-[#e8863c]/40 text-[11px] font-mono-tabular font-semibold text-[#e8863c] hover:bg-[#e8863c] hover:text-[#15110d] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Sliders size={13} />
                   Preset Library (Routing & VST)
@@ -1317,6 +1358,13 @@ export default function App() {
                 onSeekPct={setTrackProgressPct}
                 grooveScore={patternStats.grooveScore}
                 onAskCopilot={askCopilotWithPrompt}
+              />
+
+              <LevelMeters
+                variant="horizontal"
+                isPlaying={isPlaying}
+                onTogglePlay={togglePlay}
+                targetHeadroomDb={activeProject.headroomDb}
               />
 
               <PatternDesk
@@ -1514,6 +1562,8 @@ export default function App() {
               bpm={bpm}
               swing={swing}
               activeSlot={activeSlot}
+              isPlaying={isPlaying}
+              onTogglePlay={togglePlay}
             />
           )}
 
@@ -1562,9 +1612,9 @@ export default function App() {
           <div className="h-4" />
         </main>
 
-        {/* Minimal Obsidian Footer */}
-        <footer className="bg-[#12151b]/70 border-t border-[#e8ecf4]/8 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-mono-tabular text-[#8b96a8]">
-          <span>Nastor AI Studio · Ladysmith, KwaZulu-Natal</span>
+        {/* Heritage Colophon Footer */}
+        <footer className="bg-[#110d0a] border-t border-[#f8eee4]/10 px-4 sm:px-6 lg:px-10 h-10 flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-mono-tabular text-[#b8a89b]">
+          <span>Nastor AI Studio · Lukulu Recordings · Ladysmith, South Africa</span>
           <span>
             Afro House · Afro-Tech · 3-Step · {authUser ? "Cloud Synced" : "Saved Locally"}
           </span>
@@ -1575,7 +1625,7 @@ export default function App() {
         <button
           type="button"
           onClick={() => setCopilotOpen(true)}
-          className="fixed bottom-12 right-5 z-40 h-9 px-3.5 rounded-[4px] bg-[#ff6b35] text-[#0c0d10] font-semibold text-xs inline-flex items-center gap-1.5 shadow-lg hover:bg-[#ff804f] transition-colors cursor-pointer"
+          className="fixed bottom-12 right-5 z-40 h-9 px-3.5 rounded-[4px] bg-[#e8863c] text-[#15110d] font-semibold text-xs inline-flex items-center gap-1.5 shadow-lg hover:bg-[#f0954e] transition-colors cursor-pointer"
         >
           <Sparkles size={13} />
           Copilot

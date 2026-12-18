@@ -1,6 +1,25 @@
+export interface LinkedDriveFolder {
+  id: string;
+  label: string;
+  url: string;
+}
+
 export const STUDIO_DRIVE_FOLDER_ID = "131u8uwHA0nkvuMWhtDwanqR-GjOHbFKv";
 export const STUDIO_DRIVE_FOLDER_URL =
   "https://drive.google.com/drive/folders/131u8uwHA0nkvuMWhtDwanqR-GjOHbFKv?usp=sharing";
+
+export const STUDIO_DRIVE_FOLDERS: LinkedDriveFolder[] = [
+  {
+    id: "131u8uwHA0nkvuMWhtDwanqR-GjOHbFKv",
+    label: "Studio Folder 1",
+    url: "https://drive.google.com/drive/folders/131u8uwHA0nkvuMWhtDwanqR-GjOHbFKv?usp=sharing",
+  },
+  {
+    id: "1imJDau0DBiLp4vgdkwJfoM3pXJy5-GpM",
+    label: "Studio Folder 2",
+    url: "https://drive.google.com/drive/folders/1imJDau0DBiLp4vgdkwJfoM3pXJy5-GpM?usp=drive_link",
+  },
+];
 
 export class WorkspaceAuthError extends Error {
   status: number;
@@ -59,6 +78,25 @@ async function googleFetch(url: string, token: string, init: RequestInit = {}) {
     throw new Error(`Google API error (${res.status}): ${errText.slice(0, 200)}`);
   }
   return res;
+}
+
+export async function getDriveFolderMeta(
+  token: string,
+  folderId: string
+): Promise<{ id: string; name: string; webViewLink?: string } | null> {
+  try {
+    const params = new URLSearchParams({
+      fields: "id,name,webViewLink",
+      supportsAllDrives: "true",
+    });
+    const res = await googleFetch(
+      `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(folderId)}?${params.toString()}`,
+      token
+    );
+    return (await res.json()) as { id: string; name: string; webViewLink?: string };
+  } catch {
+    return null;
+  }
 }
 
 export async function listDriveFiles(

@@ -64,32 +64,32 @@ export function CommandPalette({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-[4px] bg-[#12151b] border border-[#ff6b35]/35 shadow-2xl overflow-hidden"
+        className="w-full max-w-lg rounded-[4px] bg-[#1e1813] border border-[#e8863c]/35 shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#e8ecf4]/10">
-          <Search size={16} className="text-[#ff6b35] shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#fdfaf6]/10">
+          <Search size={16} className="text-[#e8863c] shrink-0" />
           <input
             autoFocus
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Jump to studio tool, project, or action..."
-            className="flex-1 bg-transparent text-sm text-[#e8ecf4] placeholder:text-[#8b96a8] focus:outline-none"
+            className="flex-1 bg-transparent text-sm text-[#fdfaf6] placeholder:text-[#9e8e80] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="text-[#8b96a8] hover:text-[#e8ecf4] cursor-pointer"
+            className="text-[#9e8e80] hover:text-[#fdfaf6] cursor-pointer"
           >
             <X size={16} />
           </button>
         </div>
 
-        <div className="max-h-80 overflow-y-auto divide-y divide-[#e8ecf4]/6">
+        <div className="max-h-80 overflow-y-auto divide-y divide-[#fdfaf6]/6">
           {actions.length === 0 ? (
-            <p className="p-5 text-sm text-[#8b96a8] text-center">No matching tools.</p>
+            <p className="p-5 text-sm text-[#9e8e80] text-center">No matching tools.</p>
           ) : (
             actions.map((a, idx) => (
               <button
@@ -99,13 +99,13 @@ export function CommandPalette({
                   a.run();
                   onClose();
                 }}
-                className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#ff6b35]/12 transition-colors cursor-pointer"
+                className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#e8863c]/12 transition-colors cursor-pointer"
               >
                 <div>
-                  <span className="text-sm text-[#e8ecf4]">{a.label}</span>
-                  <span className="ml-2 text-[11px] text-[#8b96a8]">{a.group}</span>
+                  <span className="text-sm text-[#fdfaf6]">{a.label}</span>
+                  <span className="ml-2 text-[11px] text-[#9e8e80]">{a.group}</span>
                 </div>
-                <ArrowRight size={13} className="text-[#8b96a8]" />
+                <ArrowRight size={13} className="text-[#9e8e80]" />
               </button>
             ))
           )}
@@ -132,27 +132,27 @@ export function ShortcutsModal({ open, onClose }: { open: boolean; onClose: () =
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-[4px] bg-[#12151b] border border-[#ff6b35]/35 shadow-2xl p-6 space-y-4"
+        className="w-full max-w-md rounded-[4px] bg-[#1e1813] border border-[#e8863c]/35 shadow-2xl p-6 space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold text-[#e8ecf4]">
+          <h2 className="font-display text-lg font-semibold text-[#fdfaf6]">
             Keyboard shortcuts
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close shortcuts"
-            className="text-[#8b96a8] hover:text-[#e8ecf4] cursor-pointer"
+            className="text-[#9e8e80] hover:text-[#fdfaf6] cursor-pointer"
           >
             <X size={16} />
           </button>
         </div>
-        <div className="divide-y divide-[#e8ecf4]/10">
+        <div className="divide-y divide-[#fdfaf6]/10">
           {shortcuts.map((s) => (
             <div key={s.key} className="py-2.5 flex items-center justify-between gap-4 text-sm">
-              <span className="text-[#a9b3c4]">{s.desc}</span>
-              <kbd className="font-mono-tabular text-xs px-2 py-1 rounded bg-[#0c0d10] border border-[#e8ecf4]/15 text-[#ff6b35] shrink-0">
+              <span className="text-[#b8a89b]">{s.desc}</span>
+              <kbd className="font-mono-tabular text-xs px-2 py-1 rounded bg-[#15110d] border border-[#fdfaf6]/15 text-[#e8863c] shrink-0">
                 {s.key}
               </kbd>
             </div>

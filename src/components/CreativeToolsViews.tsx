@@ -22,6 +22,7 @@ import {
 import { audioEngine } from "../lib/audioEngine";
 import { ASSETS } from "../data/studioData";
 import { SpectrumAnalyzer } from "./SpectrumAnalyzer";
+import { LevelMeters } from "./LevelMeters";
 import { StemSeparatorCard } from "./StemSeparatorCard";
 
 interface LyricsViewProps {
@@ -90,17 +91,17 @@ export function LyricsView({ project, drafts, onSaveDraft, onDeleteDraft }: Lyri
 
   return (
     <div className="space-y-6">
-      <div className="relative rounded-[4px] overflow-hidden border border-[#ff6b35]/25 min-h-[140px] flex items-end p-6">
+      <div className="relative rounded-[4px] overflow-hidden border border-[#e8863c]/25 min-h-[140px] flex items-end p-6">
         <img
           src={ASSETS.vocalBooth}
           alt="DJ Nastor in the Lukulu vocal booth"
           referrerPolicy="no-referrer"
           className="absolute inset-0 w-full h-full object-cover object-center"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0c0d10]/95 via-[#0c0d10]/75 to-[#0c0d10]/25" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#15110d]/95 via-[#15110d]/75 to-[#15110d]/25" />
         <div className="relative z-10">
-          <p className="text-xs text-[#ff6b35] mb-1">Vocal sketchpad · {project.bpm} BPM · {project.musicalKey}</p>
-          <h1 className="font-display text-3xl font-semibold text-[#e8ecf4] tracking-tight">
+          <p className="text-xs text-[#e8863c] mb-1">Vocal sketchpad · {project.bpm} BPM · {project.musicalKey}</p>
+          <h1 className="font-display text-3xl font-semibold text-[#fdfaf6] tracking-tight">
             Lyrics & vocal mantras
           </h1>
         </div>
@@ -108,21 +109,21 @@ export function LyricsView({ project, drafts, onSaveDraft, onDeleteDraft }: Lyri
 
       <form onSubmit={generate} className="studio-surface rounded-[4px] p-6 space-y-4">
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-[#a9b3c4]">Theme or feeling</label>
+          <label className="text-xs font-medium text-[#b8a89b]">Theme or feeling</label>
           <textarea
             rows={2}
             value={theme}
             onChange={(e) => setTheme(e.target.value)}
-            className="w-full bg-[#0c0d10] border border-[#e8ecf4]/12 rounded-[4px] px-3.5 py-2.5 text-sm text-[#e8ecf4] focus:border-[#ff6b35] focus:outline-none"
+            className="w-full bg-[#15110d] border border-[#fdfaf6]/12 rounded-[4px] px-3.5 py-2.5 text-sm text-[#fdfaf6] focus:border-[#e8863c] focus:outline-none"
           />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-[#a9b3c4]">Language</label>
+            <label className="text-xs font-medium text-[#b8a89b]">Language</label>
             <select
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
-              className="w-full bg-[#0c0d10] border border-[#e8ecf4]/12 rounded-[4px] px-3 py-2 text-sm text-[#e8ecf4]"
+              className="w-full bg-[#15110d] border border-[#fdfaf6]/12 rounded-[4px] px-3 py-2 text-sm text-[#fdfaf6]"
             >
               <option>isiZulu + English</option>
               <option>isiZulu</option>
@@ -131,32 +132,32 @@ export function LyricsView({ project, drafts, onSaveDraft, onDeleteDraft }: Lyri
             </select>
           </div>
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-[#a9b3c4]">Mood</label>
+            <label className="text-xs font-medium text-[#b8a89b]">Mood</label>
             <input
               type="text"
               value={mood}
               onChange={(e) => setMood(e.target.value)}
-              className="w-full bg-[#0c0d10] border border-[#e8ecf4]/12 rounded-[4px] px-3 py-2 text-sm text-[#e8ecf4]"
+              className="w-full bg-[#15110d] border border-[#fdfaf6]/12 rounded-[4px] px-3 py-2 text-sm text-[#fdfaf6]"
             />
           </div>
           <button
             type="submit"
             disabled={loading || !theme.trim()}
-            className="py-2.5 px-4 rounded-[4px] bg-[#ff6b35] text-[#0c0d10] font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-[#ff804f] disabled:opacity-50 cursor-pointer"
+            className="py-2.5 px-4 rounded-[4px] bg-[#e8863c] text-[#15110d] font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-[#f0954e] disabled:opacity-50 cursor-pointer"
           >
             {loading ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
             {loading ? "Writing..." : "Write vocal sketch"}
           </button>
         </div>
         {error && (
-          <p className="text-xs text-[#e8ecf4] bg-[#8e2b18]/25 border border-[#8e2b18] rounded-[4px] px-4 py-2.5">
+          <p className="text-xs text-[#fdfaf6] bg-[#8e2b18]/25 border border-[#8e2b18] rounded-[4px] px-4 py-2.5">
             {error}
           </p>
         )}
       </form>
 
       {drafts.length === 0 ? (
-        <div className="studio-surface rounded-[4px] p-8 text-center text-sm text-[#8b96a8]">
+        <div className="studio-surface rounded-[4px] p-8 text-center text-sm text-[#9e8e80]">
           No vocal drafts saved yet. Write a sketch above to generate hooks, verses, and vocal chain notes matched to {project.title}.
         </div>
       ) : (
@@ -165,14 +166,14 @@ export function LyricsView({ project, drafts, onSaveDraft, onDeleteDraft }: Lyri
             <article key={d.id} className="studio-surface rounded-[4px] p-6 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs text-[#8b96a8]">{d.language} · {d.createdAt}</p>
-                  <h2 className="font-display text-xl font-semibold text-[#e8ecf4]">{d.title}</h2>
+                  <p className="text-xs text-[#9e8e80]">{d.language} · {d.createdAt}</p>
+                  <h2 className="font-display text-xl font-semibold text-[#fdfaf6]">{d.title}</h2>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     onClick={() => copyDraft(d)}
-                    className="h-8 px-2.5 rounded bg-[#e8ecf4]/8 text-xs text-[#e8ecf4] hover:bg-[#ff6b35] hover:text-[#0c0d10] inline-flex items-center gap-1 cursor-pointer"
+                    className="h-8 px-2.5 rounded bg-[#fdfaf6]/8 text-xs text-[#fdfaf6] hover:bg-[#e8863c] hover:text-[#15110d] inline-flex items-center gap-1 cursor-pointer"
                   >
                     {copiedId === d.id ? <Check size={13} /> : <Copy size={13} />}
                     {copiedId === d.id ? "Copied" : "Copy"}
@@ -181,7 +182,7 @@ export function LyricsView({ project, drafts, onSaveDraft, onDeleteDraft }: Lyri
                     type="button"
                     onClick={() => onDeleteDraft(d.id)}
                     aria-label="Delete draft"
-                    className="h-8 w-8 rounded text-[#8b96a8] hover:text-[#e8ecf4] hover:bg-[#8e2b18]/40 flex items-center justify-center cursor-pointer"
+                    className="h-8 w-8 rounded text-[#9e8e80] hover:text-[#fdfaf6] hover:bg-[#8e2b18]/40 flex items-center justify-center cursor-pointer"
                   >
                     <Trash2 size={13} />
                   </button>
@@ -190,26 +191,26 @@ export function LyricsView({ project, drafts, onSaveDraft, onDeleteDraft }: Lyri
 
               <div className="space-y-3 text-sm">
                 <div>
-                  <p className="text-[11px] font-medium text-[#ff6b35] mb-1">Hooks</p>
+                  <p className="text-[11px] font-medium text-[#e8863c] mb-1">Hooks</p>
                   {d.hooks.map((line, i) => (
-                    <p key={i} className="text-[#e8ecf4] font-medium leading-relaxed">{line}</p>
+                    <p key={i} className="text-[#fdfaf6] font-medium leading-relaxed">{line}</p>
                   ))}
                 </div>
                 <div>
-                  <p className="text-[11px] font-medium text-[#8b96a8] mb-1">Verse</p>
+                  <p className="text-[11px] font-medium text-[#9e8e80] mb-1">Verse</p>
                   {d.verse.map((line, i) => (
-                    <p key={i} className="text-[#a9b3c4] leading-relaxed">{line}</p>
+                    <p key={i} className="text-[#b8a89b] leading-relaxed">{line}</p>
                   ))}
                 </div>
-                <div className="pt-2 border-t border-[#e8ecf4]/10">
-                  <p className="text-[11px] font-medium text-[#00f2a1] mb-0.5">Chant</p>
-                  <p className="text-[#e8ecf4] italic">{d.chant}</p>
+                <div className="pt-2 border-t border-[#fdfaf6]/10">
+                  <p className="text-[11px] font-medium text-[#c9f34a] mb-0.5">Chant</p>
+                  <p className="text-[#fdfaf6] italic">{d.chant}</p>
                 </div>
-                <p className="text-xs text-[#8b96a8] leading-relaxed">
-                  <strong className="text-[#a9b3c4]">Delivery:</strong> {d.deliveryNotes}
+                <p className="text-xs text-[#9e8e80] leading-relaxed">
+                  <strong className="text-[#b8a89b]">Delivery:</strong> {d.deliveryNotes}
                 </p>
-                <p className="text-xs text-[#8b96a8] leading-relaxed">
-                  <strong className="text-[#a9b3c4]">Chain:</strong> {d.vocalChain}
+                <p className="text-xs text-[#9e8e80] leading-relaxed">
+                  <strong className="text-[#b8a89b]">Chain:</strong> {d.vocalChain}
                 </p>
               </div>
             </article>
@@ -277,8 +278,8 @@ export function PromptsView({
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs text-[#a9b3c4] mb-1">Production prompt desk</p>
-        <h1 className="font-display text-3xl font-semibold text-[#e8ecf4] tracking-tight">
+        <p className="text-xs text-[#b8a89b] mb-1">Production prompt desk</p>
+        <h1 className="font-display text-3xl font-semibold text-[#fdfaf6] tracking-tight">
           Reusable studio prompts
         </h1>
       </div>
@@ -287,7 +288,7 @@ export function PromptsView({
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value as PromptRecipe["category"])}
-          className="bg-[#0c0d10] border border-[#e8ecf4]/12 rounded-[4px] px-3 py-2.5 text-xs text-[#e8ecf4]"
+          className="bg-[#15110d] border border-[#fdfaf6]/12 rounded-[4px] px-3 py-2.5 text-xs text-[#fdfaf6]"
         >
           <option>Sound Design</option>
           <option>Arrangement</option>
@@ -299,17 +300,17 @@ export function PromptsView({
           value={idea}
           onChange={(e) => setIdea(e.target.value)}
           placeholder="Describe a sound, mix move, or remix brief to turn into a crisp prompt..."
-          className="flex-1 min-w-[240px] bg-[#0c0d10] border border-[#e8ecf4]/12 rounded-[4px] px-3.5 py-2.5 text-sm text-[#e8ecf4] placeholder:text-[#8b96a8] focus:border-[#ff6b35] focus:outline-none"
+          className="flex-1 min-w-[240px] bg-[#15110d] border border-[#fdfaf6]/12 rounded-[4px] px-3.5 py-2.5 text-sm text-[#fdfaf6] placeholder:text-[#9e8e80] focus:border-[#e8863c] focus:outline-none"
         />
         <button
           type="submit"
           disabled={loading || !idea.trim()}
-          className="px-4 py-2.5 rounded-[4px] bg-[#ff6b35] text-[#0c0d10] text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+          className="px-4 py-2.5 rounded-[4px] bg-[#e8863c] text-[#15110d] text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
         >
           {loading ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
           {loading ? "Building..." : "Craft prompt"}
         </button>
-        {error && <p className="w-full text-xs text-[#e8ecf4] bg-[#8e2b18]/25 border border-[#8e2b18] rounded px-3 py-2">{error}</p>}
+        {error && <p className="w-full text-xs text-[#fdfaf6] bg-[#8e2b18]/25 border border-[#8e2b18] rounded px-3 py-2">{error}</p>}
       </form>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -317,20 +318,20 @@ export function PromptsView({
           <article key={r.id} className="studio-surface rounded-[4px] p-6 flex flex-col justify-between gap-4">
             <div className="space-y-3">
               <div>
-                <p className="text-xs text-[#8b96a8]">{r.category}</p>
-                <h2 className="font-display text-lg font-semibold text-[#e8ecf4]">{r.title}</h2>
+                <p className="text-xs text-[#9e8e80]">{r.category}</p>
+                <h2 className="font-display text-lg font-semibold text-[#fdfaf6]">{r.title}</h2>
               </div>
-              <p className="text-sm text-[#e8ecf4] leading-relaxed bg-[#0c0d10]/70 border border-[#e8ecf4]/8 rounded-[4px] p-3.5">
+              <p className="text-sm text-[#fdfaf6] leading-relaxed bg-[#15110d]/70 border border-[#fdfaf6]/8 rounded-[4px] p-3.5">
                 {r.prompt}
               </p>
-              <ul className="space-y-1 text-xs text-[#a9b3c4]">
+              <ul className="space-y-1 text-xs text-[#b8a89b]">
                 {r.breakdown.map((step, i) => (
                   <li key={i}>· {step}</li>
                 ))}
               </ul>
             </div>
 
-            <div className="flex items-center gap-2 pt-3 border-t border-[#e8ecf4]/10">
+            <div className="flex items-center gap-2 pt-3 border-t border-[#fdfaf6]/10">
               <button
                 type="button"
                 onClick={() => {
@@ -338,7 +339,7 @@ export function PromptsView({
                   setCopiedId(r.id);
                   setTimeout(() => setCopiedId(null), 1500);
                 }}
-                className="px-3 py-1.5 rounded text-xs font-medium bg-[#e8ecf4]/8 text-[#e8ecf4] hover:bg-[#e8ecf4]/16 inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 rounded text-xs font-medium bg-[#fdfaf6]/8 text-[#fdfaf6] hover:bg-[#fdfaf6]/16 inline-flex items-center gap-1.5 cursor-pointer"
               >
                 {copiedId === r.id ? <Check size={13} /> : <Copy size={13} />}
                 {copiedId === r.id ? "Copied" : "Copy prompt"}
@@ -346,7 +347,7 @@ export function PromptsView({
               <button
                 type="button"
                 onClick={() => onSendToCopilot(r.prompt)}
-                className="px-3 py-1.5 rounded text-xs font-medium bg-[#ff6b35]/15 text-[#ff6b35] hover:bg-[#ff6b35] hover:text-[#0c0d10] cursor-pointer"
+                className="px-3 py-1.5 rounded text-xs font-medium bg-[#e8863c]/15 text-[#e8863c] hover:bg-[#e8863c] hover:text-[#15110d] cursor-pointer"
               >
                 Run in Copilot
               </button>
@@ -377,14 +378,14 @@ export function ReferenceView({
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs text-[#a9b3c4] mb-1">Reference DNA · Lukulu taste profile</p>
-        <h1 className="font-display text-3xl font-semibold text-[#e8ecf4] tracking-tight">
+        <p className="text-xs text-[#b8a89b] mb-1">Reference DNA · Lukulu taste profile</p>
+        <h1 className="font-display text-3xl font-semibold text-[#fdfaf6] tracking-tight">
           Compare with your crate
         </h1>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <div className="lg:col-span-5 studio-surface rounded-[4px] divide-y divide-[#e8ecf4]/10">
+        <div className="lg:col-span-5 studio-surface rounded-[4px] divide-y divide-[#fdfaf6]/10">
           {references.map((ref) => {
             const active = ref.id === selectedRef.id;
             return (
@@ -393,19 +394,19 @@ export function ReferenceView({
                 type="button"
                 onClick={() => setSelectedRefId(ref.id)}
                 className={`w-full text-left p-4 flex items-center justify-between gap-3 transition-colors cursor-pointer ${
-                  active ? "bg-[#ff6b35]/12" : "hover:bg-[#e8ecf4]/[0.03]"
+                  active ? "bg-[#e8863c]/12" : "hover:bg-[#fdfaf6]/[0.03]"
                 }`}
               >
                 <div className="min-w-0">
-                  <p className="text-xs text-[#8b96a8]">
+                  <p className="text-xs text-[#9e8e80]">
                     {ref.source} · {ref.genre}
                   </p>
-                  <p className="font-display text-base font-semibold text-[#e8ecf4] truncate">
+                  <p className="font-display text-base font-semibold text-[#fdfaf6] truncate">
                     {ref.title}
                   </p>
-                  <p className="text-xs text-[#a9b3c4]">{ref.artist}</p>
+                  <p className="text-xs text-[#b8a89b]">{ref.artist}</p>
                 </div>
-                <span className="font-mono-tabular text-xs text-[#e8ecf4] shrink-0">
+                <span className="font-mono-tabular text-xs text-[#fdfaf6] shrink-0">
                   {ref.bpm} BPM
                 </span>
               </button>
@@ -415,13 +416,13 @@ export function ReferenceView({
 
         <div className="lg:col-span-7 studio-surface-warm rounded-[4px] p-6 space-y-5 flex flex-col justify-between">
           <div className="space-y-1">
-            <p className="text-xs text-[#ff6b35]">
+            <p className="text-xs text-[#e8863c]">
               {project.title} vs {selectedRef.title}
             </p>
-            <h2 className="font-display text-2xl font-semibold text-[#e8ecf4]">
+            <h2 className="font-display text-2xl font-semibold text-[#fdfaf6]">
               Tonal & pocket alignment
             </h2>
-            <p className="text-sm text-[#a9b3c4]">{selectedRef.note}</p>
+            <p className="text-sm text-[#b8a89b]">{selectedRef.note}</p>
           </div>
 
           <div className="space-y-4">
@@ -433,18 +434,18 @@ export function ReferenceView({
             ].map((row) => (
               <div key={row.label} className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#a9b3c4]">{row.label}</span>
-                  <span className="font-mono-tabular text-[#e8ecf4]">
+                  <span className="text-[#b8a89b]">{row.label}</span>
+                  <span className="font-mono-tabular text-[#fdfaf6]">
                     You: {row.cur}{row.unit} · Ref: {row.ref}{row.unit}
                   </span>
                 </div>
-                <div className="h-2 rounded-[4px] bg-[#0c0d10] relative overflow-hidden">
+                <div className="h-2 rounded-[4px] bg-[#15110d] relative overflow-hidden">
                   <div
-                    className="absolute inset-y-0 left-0 bg-[#ff6b35] rounded-[4px]"
+                    className="absolute inset-y-0 left-0 bg-[#e8863c] rounded-[4px]"
                     style={{ width: `${Math.min(100, (row.cur / row.max) * 100)}%` }}
                   />
                   <div
-                    className="absolute inset-y-0 w-1 bg-[#00f2a1]"
+                    className="absolute inset-y-0 w-1 bg-[#c9f34a]"
                     style={{ left: `${Math.min(99, (row.ref / row.max) * 100)}%` }}
                   />
                 </div>
@@ -452,18 +453,18 @@ export function ReferenceView({
             ))}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#e8ecf4]/10 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#fdfaf6]/10 text-xs">
             <div className="space-y-1.5">
-              <p className="font-semibold text-[#00f2a1]">Listen for</p>
-              <p className="text-[#a9b3c4]">· Stable four-on-the-floor anchor before decoration.</p>
-              <p className="text-[#a9b3c4]">· Organic shaker, rim, and vocal-air answers.</p>
-              <p className="text-[#a9b3c4]">· One useful shift every 8 or 16 bars.</p>
+              <p className="font-semibold text-[#c9f34a]">Listen for</p>
+              <p className="text-[#b8a89b]">· Stable four-on-the-floor anchor before decoration.</p>
+              <p className="text-[#b8a89b]">· Organic shaker, rim, and vocal-air answers.</p>
+              <p className="text-[#b8a89b]">· One useful shift every 8 or 16 bars.</p>
             </div>
             <div className="space-y-1.5">
-              <p className="font-semibold text-[#ff6b35]">Avoid</p>
-              <p className="text-[#a9b3c4]">· EDM supersaw drops or busy snare rolls.</p>
-              <p className="text-[#a9b3c4]">· Excessive chord changes crowding the chant.</p>
-              <p className="text-[#a9b3c4]">· Sub basslines fighting the 52 Hz kick body.</p>
+              <p className="font-semibold text-[#e8863c]">Avoid</p>
+              <p className="text-[#b8a89b]">· EDM supersaw drops or busy snare rolls.</p>
+              <p className="text-[#b8a89b]">· Excessive chord changes crowding the chant.</p>
+              <p className="text-[#b8a89b]">· Sub basslines fighting the 52 Hz kick body.</p>
             </div>
           </div>
 
@@ -475,7 +476,7 @@ export function ReferenceView({
                   `Compare "${project.title}" (${project.bpm} BPM, ${project.dynamicsLu} LU, ${spacePercent}% space) against "${selectedRef.title}" (${selectedRef.bpm} BPM, ${selectedRef.dynamicsLu} LU, ${selectedRef.spacePercent}% space). Give me 3 exact tweaks.`
                 )
               }
-              className="px-4 py-2 rounded-[4px] bg-[#ff6b35] text-[#0c0d10] text-xs font-semibold cursor-pointer hover:bg-[#ff804f]"
+              className="px-4 py-2 rounded-[4px] bg-[#e8863c] text-[#15110d] text-xs font-semibold cursor-pointer hover:bg-[#f0954e]"
             >
               Get match advice
             </button>
@@ -496,6 +497,8 @@ export function MasteringView({
   bpm,
   swing,
   activeSlot,
+  isPlaying = false,
+  onTogglePlay,
 }: {
   project: StudioProject;
   stems: StemFader[];
@@ -506,6 +509,8 @@ export function MasteringView({
   bpm: number;
   swing: number;
   activeSlot: "A" | "B";
+  isPlaying?: boolean;
+  onTogglePlay?: () => void;
 }) {
   const [exportingWav, setExportingWav] = useState(false);
   const [evalLoading, setEvalLoading] = useState(false);
@@ -615,8 +620,8 @@ export function MasteringView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs text-[#a9b3c4] mb-1">Mastering, stemz & FL Studio handoff</p>
-          <h1 className="font-display text-3xl font-semibold text-[#e8ecf4] tracking-tight">
+          <p className="text-xs text-[#b8a89b] mb-1">Mastering, stemz & FL Studio handoff</p>
+          <h1 className="font-display text-3xl font-semibold text-[#fdfaf6] tracking-tight">
             Release pack & export
           </h1>
         </div>
@@ -624,7 +629,7 @@ export function MasteringView({
           <button
             type="button"
             onClick={downloadBrief}
-            className="px-3.5 py-2 rounded-[4px] bg-[#e8ecf4]/10 text-[#e8ecf4] hover:bg-[#e8ecf4]/18 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 rounded-[4px] bg-[#fdfaf6]/10 text-[#fdfaf6] hover:bg-[#fdfaf6]/18 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Download size={14} />
             Brief (.md)
@@ -633,7 +638,7 @@ export function MasteringView({
             type="button"
             onClick={downloadWavLoop}
             disabled={exportingWav}
-            className="px-3.5 py-2 rounded-[4px] bg-[#e8ecf4]/10 text-[#e8ecf4] hover:bg-[#e8ecf4]/18 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            className="px-3.5 py-2 rounded-[4px] bg-[#fdfaf6]/10 text-[#fdfaf6] hover:bg-[#fdfaf6]/18 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
             <Download size={14} />
             {exportingWav ? "Rendering..." : "Loop (.wav)"}
@@ -642,7 +647,7 @@ export function MasteringView({
             type="button"
             onClick={evaluateReadiness}
             disabled={evalLoading}
-            className="px-3.5 py-2 rounded-[4px] bg-[#e8ecf4]/12 text-[#e8ecf4] hover:bg-[#00f2a1] hover:text-[#0c0d10] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            className="px-3.5 py-2 rounded-[4px] bg-[#fdfaf6]/12 text-[#fdfaf6] hover:bg-[#c9f34a] hover:text-[#15110d] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
             {evalLoading ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
             {evalLoading ? "Scoring..." : "Check readiness"}
@@ -650,7 +655,7 @@ export function MasteringView({
           <button
             type="button"
             onClick={downloadManifest}
-            className="px-4 py-2 rounded-[4px] bg-[#ff6b35] text-[#0c0d10] hover:bg-[#ff804f] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 rounded-[4px] bg-[#e8863c] text-[#15110d] hover:bg-[#f0954e] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Download size={14} />
             Manifest (.json)
@@ -659,55 +664,67 @@ export function MasteringView({
       </div>
 
       {evalError && (
-        <p className="text-xs text-[#e8ecf4] bg-[#8e2b18]/25 border border-[#8e2b18] rounded-[4px] px-4 py-2.5">
+        <p className="text-xs text-[#fdfaf6] bg-[#8e2b18]/25 border border-[#8e2b18] rounded-[4px] px-4 py-2.5">
           {evalError}
         </p>
       )}
 
       {evalResult && (
-        <section className="studio-surface-warm rounded-[4px] p-5 grid grid-cols-1 md:grid-cols-3 gap-4 border border-[#00f2a1]/30">
+        <section className="studio-surface-warm rounded-[4px] p-5 grid grid-cols-1 md:grid-cols-3 gap-4 border border-[#c9f34a]/30">
           <div>
-            <p className="text-[11px] text-[#8b96a8]">Release-ready probability</p>
-            <p className="font-mono-tabular text-2xl font-semibold text-[#00f2a1]">
+            <p className="text-[11px] text-[#9e8e80]">Release-ready probability</p>
+            <p className="font-mono-tabular text-2xl font-semibold text-[#c9f34a]">
               {Math.round(evalResult.releaseReadyProb * 100)}%
             </p>
-            <p className="text-[11px] text-[#a9b3c4]">
+            <p className="text-[11px] text-[#b8a89b]">
               Confidence {Math.round(evalResult.releaseReadyConfidence * 100)}%
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-[#8b96a8]">Detected sonic lane</p>
-            <p className="font-display text-lg font-semibold text-[#e8ecf4] capitalize">
+            <p className="text-[11px] text-[#9e8e80]">Detected sonic lane</p>
+            <p className="font-display text-lg font-semibold text-[#fdfaf6] capitalize">
               {evalResult.recommendedLane.replace(/_/g, " ")}
             </p>
-            <p className="text-[11px] text-[#a9b3c4]">
+            <p className="text-[11px] text-[#b8a89b]">
               Confidence {Math.round(evalResult.laneConfidence * 100)}%
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-[#8b96a8]">Rubric quality score</p>
-            <p className="font-mono-tabular text-2xl font-semibold text-[#ff6b35]">
+            <p className="text-[11px] text-[#9e8e80]">Rubric quality score</p>
+            <p className="font-mono-tabular text-2xl font-semibold text-[#e8863c]">
               {evalResult.qualityScore.toFixed(2)} / {evalResult.qualityMax}
             </p>
-            <p className="text-[11px] text-[#a9b3c4] leading-snug">{evalResult.qualityLabel}</p>
+            <p className="text-[11px] text-[#b8a89b] leading-snug">{evalResult.qualityLabel}</p>
           </div>
         </section>
       )}
 
-      <SpectrumAnalyzer />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div className="lg:col-span-8 min-w-0">
+          <SpectrumAnalyzer />
+        </div>
+        <div className="lg:col-span-4 min-w-0">
+          <LevelMeters
+            variant="mastering"
+            isPlaying={isPlaying}
+            onTogglePlay={onTogglePlay}
+            targetHeadroomDb={project.headroomDb}
+          />
+        </div>
+      </div>
 
       {/* Stemz Bus Mixer */}
       <section className="studio-surface rounded-[4px] p-6 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="font-display text-xl font-semibold text-[#e8ecf4]">
+            <h2 className="font-display text-xl font-semibold text-[#fdfaf6]">
               Stemz balance console
             </h2>
-            <p className="text-xs text-[#8b96a8]">
+            <p className="text-xs text-[#9e8e80]">
               Set group levels for Drums, Bass, Music, Vocal, and FX before delivery.
             </p>
           </div>
-          <span className="font-mono-tabular text-xs text-[#00f2a1]">
+          <span className="font-mono-tabular text-xs text-[#c9f34a]">
             Headroom {project.headroomDb.toFixed(1)} dB
           </span>
         </div>
@@ -718,18 +735,18 @@ export function MasteringView({
             return (
               <div
                 key={stem.id}
-                className="rounded-[4px] bg-[#0c0d10]/80 border border-[#e8ecf4]/10 p-4 space-y-3"
+                className="rounded-[4px] bg-[#15110d]/80 border border-[#fdfaf6]/10 p-4 space-y-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-semibold text-[#e8ecf4]">{stem.label}</h3>
-                    <p className="text-[11px] text-[#8b96a8] leading-snug">{stem.role}</p>
+                    <h3 className="text-sm font-semibold text-[#fdfaf6]">{stem.label}</h3>
+                    <p className="text-[11px] text-[#9e8e80] leading-snug">{stem.role}</p>
                   </div>
                 </div>
                 <div className="space-y-1.5">
                   <div className="flex justify-between font-mono-tabular text-[11px]">
-                    <span className="text-[#8b96a8]">Gain</span>
-                    <span className="text-[#e8ecf4]">{db} dB</span>
+                    <span className="text-[#9e8e80]">Gain</span>
+                    <span className="text-[#fdfaf6]">{db} dB</span>
                   </div>
                   <input
                     type="range"
@@ -754,7 +771,7 @@ export function MasteringView({
                       onChangeStems(stems.map((s) => (s.id === stem.id ? { ...s, muted: !s.muted } : s)))
                     }
                     className={`flex-1 py-1 rounded text-[11px] font-semibold cursor-pointer ${
-                      stem.muted ? "bg-[#8e2b18] text-[#e8ecf4]" : "bg-[#e8ecf4]/8 text-[#a9b3c4]"
+                      stem.muted ? "bg-[#8e2b18] text-[#fdfaf6]" : "bg-[#fdfaf6]/8 text-[#b8a89b]"
                     }`}
                   >
                     Mute
@@ -765,7 +782,7 @@ export function MasteringView({
                       onChangeStems(stems.map((s) => (s.id === stem.id ? { ...s, solo: !s.solo } : s)))
                     }
                     className={`flex-1 py-1 rounded text-[11px] font-semibold cursor-pointer ${
-                      stem.solo ? "bg-[#c9a14a] text-[#0c0d10]" : "bg-[#e8ecf4]/8 text-[#a9b3c4]"
+                      stem.solo ? "bg-[#c9a14a] text-[#15110d]" : "bg-[#fdfaf6]/8 text-[#b8a89b]"
                     }`}
                   >
                     Solo
@@ -781,31 +798,31 @@ export function MasteringView({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <section className="lg:col-span-7 studio-surface rounded-[4px] p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-xl font-semibold text-[#e8ecf4]">
+            <h2 className="font-display text-xl font-semibold text-[#fdfaf6]">
               FL Studio handoff checklist
             </h2>
-            <span className="font-mono-tabular text-xs text-[#ff6b35]">
+            <span className="font-mono-tabular text-xs text-[#e8863c]">
               {completedCount} / {checklist.length} done
             </span>
           </div>
-          <div className="divide-y divide-[#e8ecf4]/10">
+          <div className="divide-y divide-[#fdfaf6]/10">
             {checklist.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => onToggleCheck(item.id)}
-                className="w-full py-3 flex items-start gap-3 text-left hover:bg-[#e8ecf4]/[0.02] cursor-pointer"
+                className="w-full py-3 flex items-start gap-3 text-left hover:bg-[#fdfaf6]/[0.02] cursor-pointer"
               >
                 {item.done ? (
-                  <CheckSquare size={17} className="text-[#00f2a1] shrink-0 mt-0.5" />
+                  <CheckSquare size={17} className="text-[#c9f34a] shrink-0 mt-0.5" />
                 ) : (
-                  <Square size={17} className="text-[#8b96a8] shrink-0 mt-0.5" />
+                  <Square size={17} className="text-[#9e8e80] shrink-0 mt-0.5" />
                 )}
                 <div className="min-w-0">
-                  <p className={`text-sm ${item.done ? "text-[#8b96a8] line-through" : "text-[#e8ecf4]"}`}>
+                  <p className={`text-sm ${item.done ? "text-[#9e8e80] line-through" : "text-[#fdfaf6]"}`}>
                     {item.label}
                   </p>
-                  <p className="text-[11px] text-[#8b96a8]">{item.category}</p>
+                  <p className="text-[11px] text-[#9e8e80]">{item.category}</p>
                 </div>
               </button>
             ))}
@@ -813,10 +830,10 @@ export function MasteringView({
         </section>
 
         <section className="lg:col-span-5 studio-surface-warm rounded-[4px] p-6 space-y-4">
-          <h2 className="font-display text-xl font-semibold text-[#e8ecf4]">
+          <h2 className="font-display text-xl font-semibold text-[#fdfaf6]">
             Version outputs
           </h2>
-          <div className="divide-y divide-[#e8ecf4]/10 text-sm">
+          <div className="divide-y divide-[#fdfaf6]/10 text-sm">
             {[
               { name: "Full version", length: "4:30–6:30", note: "Complete intro, theme, break, peak & outro." },
               { name: "DJ extended", length: "5:30–8:00", note: "Longer phrase starts for club deck blends." },
@@ -826,10 +843,10 @@ export function MasteringView({
             ].map((v) => (
               <div key={v.name} className="py-3">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-medium text-[#e8ecf4]">{v.name}</span>
-                  <span className="font-mono-tabular text-xs text-[#ff6b35]">{v.length}</span>
+                  <span className="font-medium text-[#fdfaf6]">{v.name}</span>
+                  <span className="font-mono-tabular text-xs text-[#e8863c]">{v.length}</span>
                 </div>
-                <p className="text-xs text-[#a9b3c4] mt-0.5">{v.note}</p>
+                <p className="text-xs text-[#b8a89b] mt-0.5">{v.note}</p>
               </div>
             ))}
           </div>

@@ -194,8 +194,8 @@ export function PianoRoll({
     <section className="studio-surface rounded-[4px] p-5 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs text-[#a9b3c4] mb-1">Scale-aware MIDI editor · Web Audio synth</p>
-          <h2 className="font-display text-2xl font-semibold text-[#e8ecf4]">
+          <p className="text-xs text-[#b8a89b] mb-1">Scale-aware MIDI editor · Web Audio synth</p>
+          <h2 className="font-display text-2xl font-semibold text-[#fdfaf6]">
             Piano Roll & chord sketches
           </h2>
         </div>
@@ -207,7 +207,7 @@ export function PianoRoll({
               setScaleKey(e.target.value);
               setNotes(starterChordNotes(e.target.value, "afro"));
             }}
-            className="bg-[#0c0d10] border border-[#e8ecf4]/12 rounded-[4px] px-3 py-1.5 text-xs text-[#e8ecf4]"
+            className="bg-[#15110d] border border-[#fdfaf6]/12 rounded-[4px] px-3 py-1.5 text-xs text-[#fdfaf6]"
           >
             {Object.keys(SCALES).map((k) => (
               <option key={k} value={k}>{k}</option>
@@ -218,7 +218,7 @@ export function PianoRoll({
             type="button"
             onClick={togglePlay}
             className={`px-3.5 py-1.5 rounded-[4px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-              isPlaying ? "bg-[#00f2a1] text-[#0c0d10]" : "bg-[#e8ecf4] text-[#0c0d10] hover:bg-[#ff6b35]"
+              isPlaying ? "bg-[#c9f34a] text-[#15110d]" : "bg-[#fdfaf6] text-[#15110d] hover:bg-[#e8863c]"
             }`}
           >
             {isPlaying ? <Square size={12} fill="currentColor" /> : <Play size={12} fill="currentColor" />}
@@ -229,7 +229,7 @@ export function PianoRoll({
             type="button"
             onClick={handleExportMidi}
             disabled={notes.length === 0}
-            className="px-3 py-1.5 rounded-[4px] bg-[#e8ecf4]/10 text-[#e8ecf4] hover:bg-[#e8ecf4]/18 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+            className="px-3 py-1.5 rounded-[4px] bg-[#fdfaf6]/10 text-[#fdfaf6] hover:bg-[#fdfaf6]/18 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
           >
             <Download size={13} />
             Export .mid
@@ -238,34 +238,34 @@ export function PianoRoll({
       </div>
 
       {/* Starters + Velocity */}
-      <div className="flex flex-wrap items-center justify-between gap-3 py-2.5 border-y border-[#e8ecf4]/10 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 py-2.5 border-y border-[#fdfaf6]/10 text-xs">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[#8b96a8] mr-1">Load progression:</span>
+          <span className="text-[#9e8e80] mr-1">Load progression:</span>
           <button
             type="button"
             onClick={() => setNotes(starterChordNotes(scaleKey, "afro"))}
-            className="px-2.5 py-1 rounded bg-[#e8ecf4]/[0.06] text-[#e8ecf4] hover:bg-[#ff6b35] hover:text-[#0c0d10] cursor-pointer"
+            className="px-2.5 py-1 rounded bg-[#fdfaf6]/[0.06] text-[#fdfaf6] hover:bg-[#e8863c] hover:text-[#15110d] cursor-pointer"
           >
             Afro Minor 9th
           </button>
           <button
             type="button"
             onClick={() => setNotes(starterChordNotes(scaleKey, "3step"))}
-            className="px-2.5 py-1 rounded bg-[#e8ecf4]/[0.06] text-[#e8ecf4] hover:bg-[#ff6b35] hover:text-[#0c0d10] cursor-pointer"
+            className="px-2.5 py-1 rounded bg-[#fdfaf6]/[0.06] text-[#fdfaf6] hover:bg-[#e8863c] hover:text-[#15110d] cursor-pointer"
           >
             3-Step Soul
           </button>
           <button
             type="button"
             onClick={() => setNotes(starterChordNotes(scaleKey, "tech"))}
-            className="px-2.5 py-1 rounded bg-[#e8ecf4]/[0.06] text-[#e8ecf4] hover:bg-[#ff6b35] hover:text-[#0c0d10] cursor-pointer"
+            className="px-2.5 py-1 rounded bg-[#fdfaf6]/[0.06] text-[#fdfaf6] hover:bg-[#e8863c] hover:text-[#15110d] cursor-pointer"
           >
             Afro-Tech Pedal
           </button>
           <button
             type="button"
             onClick={() => setNotes([])}
-            className="px-2.5 py-1 rounded text-[#8b96a8] hover:text-[#e8ecf4] inline-flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-1 rounded text-[#9e8e80] hover:text-[#fdfaf6] inline-flex items-center gap-1 cursor-pointer"
           >
             <Trash2 size={12} />
             Clear
@@ -273,7 +273,7 @@ export function PianoRoll({
         </div>
 
         <label className="flex items-center gap-2">
-          <span className="text-[#8b96a8]">Velocity</span>
+          <span className="text-[#9e8e80]">Velocity</span>
           <input
             type="range"
             min={0.25}
@@ -283,7 +283,7 @@ export function PianoRoll({
             onChange={(e) => setVelocity(Number(e.target.value))}
             className="studio-slider w-20"
           />
-          <span className="font-mono-tabular text-[#e8ecf4] w-8">{Math.round(velocity * 100)}%</span>
+          <span className="font-mono-tabular text-[#fdfaf6] w-8">{Math.round(velocity * 100)}%</span>
         </label>
       </div>
 
@@ -295,7 +295,7 @@ export function PianoRoll({
               <button
                 type="button"
                 onClick={() => audioEngine.playNote(row.midi, velocity, 0.35)}
-                className="h-7 rounded bg-[#0c0d10] border border-[#e8ecf4]/12 px-2 text-left text-[11px] font-mono-tabular text-[#e8ecf4] hover:border-[#ff6b35] cursor-pointer"
+                className="h-7 rounded bg-[#15110d] border border-[#fdfaf6]/12 px-2 text-left text-[11px] font-mono-tabular text-[#fdfaf6] hover:border-[#e8863c] cursor-pointer"
               >
                 {row.name}
               </button>
@@ -312,13 +312,13 @@ export function PianoRoll({
                       className={`h-7 rounded-[4px] border transition-colors cursor-pointer ${
                         found
                           ? activeStep
-                            ? "bg-[#00f2a1] border-[#00f2a1]"
-                            : "bg-[#ff6b35] border-[#ff6b35]"
+                            ? "bg-[#c9f34a] border-[#c9f34a]"
+                            : "bg-[#e8863c] border-[#e8863c]"
                           : activeStep
-                          ? "bg-[#00f2a1]/20 border-[#00f2a1]/50"
+                          ? "bg-[#c9f34a]/20 border-[#c9f34a]/50"
                           : Math.floor(step / 4) % 2 === 1
-                          ? "bg-[#e8ecf4]/[0.04] border-[#e8ecf4]/8 hover:border-[#ff6b35]/50"
-                          : "bg-[#0c0d10]/75 border-[#e8ecf4]/6 hover:border-[#ff6b35]/50"
+                          ? "bg-[#fdfaf6]/[0.04] border-[#fdfaf6]/8 hover:border-[#e8863c]/50"
+                          : "bg-[#15110d]/75 border-[#fdfaf6]/6 hover:border-[#e8863c]/50"
                       }`}
                       style={found && !activeStep ? { opacity: Math.max(0.45, found.velocity) } : undefined}
                     />
@@ -330,7 +330,7 @@ export function PianoRoll({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#8b96a8]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#9e8e80]">
         <span>{notes.length} notes in {scale.label} · Saved locally</span>
         <button
           type="button"
@@ -339,7 +339,7 @@ export function PianoRoll({
               `Suggest a lush 4-bar chord progression and subtle top melody in ${scale.label} at ${bpm} BPM that pairs cleanly with a deep log drum pocket.`
             )
           }
-          className="text-[#ff6b35] hover:text-[#e8ecf4] inline-flex items-center gap-1.5 font-medium cursor-pointer"
+          className="text-[#e8863c] hover:text-[#fdfaf6] inline-flex items-center gap-1.5 font-medium cursor-pointer"
         >
           <Sparkles size={13} />
           Ask Copilot for melody idea

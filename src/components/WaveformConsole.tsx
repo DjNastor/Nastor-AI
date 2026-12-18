@@ -50,7 +50,7 @@ export function WaveformConsole({
       ctx.clearRect(0, 0, w, h);
 
       // Subtle crosshair grid
-      ctx.strokeStyle = "rgba(232, 236, 244, 0.08)";
+      ctx.strokeStyle = "rgba(248, 238, 228, 0.08)";
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(w / 2, 10);
@@ -94,7 +94,7 @@ export function WaveformConsole({
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
-      ctx.strokeStyle = isPlaying ? "#00f2a1" : "rgba(0, 242, 161, 0.65)";
+      ctx.strokeStyle = isPlaying ? "#c9f34a" : "rgba(0, 242, 161, 0.65)";
       ctx.lineWidth = isPlaying ? 2 : 1.5;
       ctx.stroke();
 
@@ -107,7 +107,7 @@ export function WaveformConsole({
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
-      ctx.strokeStyle = "rgba(255, 107, 53, 0.35)";
+      ctx.strokeStyle = "rgba(232, 134, 60, 0.35)";
       ctx.lineWidth = 1;
       ctx.stroke();
 
@@ -127,14 +127,14 @@ export function WaveformConsole({
         className={`${sideSlot ? "xl:col-span-6" : "xl:col-span-8"} studio-surface p-5 flex flex-col justify-between gap-4`}
         aria-labelledby="arrangement-heading"
       >
-        <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[#e8ecf4]/8">
+        <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[#fdfaf6]/8">
           <div className="min-w-0">
-            <p className="text-[10px] font-mono-tabular uppercase tracking-[0.12em] text-[#8b96a8] mb-1">
+            <p className="text-[10px] font-mono-tabular uppercase tracking-[0.12em] text-[#9e8e80] mb-1">
               Arrangement Timeline · {project.catalog}
             </p>
             <h2
               id="arrangement-heading"
-              className="font-display text-xl sm:text-2xl font-bold text-[#e8ecf4] tracking-tight"
+              className="font-display text-xl sm:text-2xl font-bold text-[#fdfaf6] tracking-tight"
             >
               {project.title}
             </h2>
@@ -142,20 +142,20 @@ export function WaveformConsole({
 
           <dl className="flex items-center gap-5 shrink-0">
             <div>
-              <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#8b96a8]">BPM</dt>
-              <dd className="font-mono-tabular text-sm font-bold text-[#e8ecf4]">
+              <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#9e8e80]">BPM</dt>
+              <dd className="font-mono-tabular text-sm font-bold text-[#fdfaf6]">
                 {project.bpm}
               </dd>
             </div>
             <div>
-              <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#8b96a8]">Key</dt>
-              <dd className="font-mono-tabular text-sm font-bold text-[#e8ecf4]">
+              <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#9e8e80]">Key</dt>
+              <dd className="font-mono-tabular text-sm font-bold text-[#fdfaf6]">
                 {project.musicalKey}
               </dd>
             </div>
             <div>
-              <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#8b96a8]">Len</dt>
-              <dd className="font-mono-tabular text-sm font-bold text-[#e8ecf4]">
+              <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#9e8e80]">Len</dt>
+              <dd className="font-mono-tabular text-sm font-bold text-[#fdfaf6]">
                 {project.length}
               </dd>
             </div>
@@ -168,7 +168,7 @@ export function WaveformConsole({
             type="button"
             onClick={onTogglePlay}
             aria-label={isPlaying ? "Pause preview" : "Play preview"}
-            className="h-9 w-9 rounded-[4px] bg-[#ff6b35] text-[#0c0d10] flex items-center justify-center hover:bg-[#ff804f] transition-colors shrink-0 cursor-pointer"
+            className="h-9 w-9 rounded-[4px] bg-[#e8863c] text-[#15110d] flex items-center justify-center hover:bg-[#f0954e] transition-colors shrink-0 cursor-pointer"
           >
             {isPlaying ? (
               <Pause size={15} fill="currentColor" />
@@ -177,7 +177,7 @@ export function WaveformConsole({
             )}
           </button>
 
-          <span className="font-mono-tabular text-xs text-[#e8ecf4] w-11 shrink-0">
+          <span className="font-mono-tabular text-xs text-[#fdfaf6] w-11 shrink-0">
             {formatTime(currentSec)}
           </span>
 
@@ -197,15 +197,15 @@ export function WaveformConsole({
               if (e.key === "ArrowRight") onSeekPct(Math.min(100, progressPct + 4));
               if (e.key === "ArrowLeft") onSeekPct(Math.max(0, progressPct - 4));
             }}
-            className="flex-1 h-2 rounded-full bg-[#0f1218] border border-[#e8ecf4]/12 relative cursor-pointer overflow-hidden"
+            className="flex-1 h-2 rounded-full bg-[#0c0907] border border-[#fdfaf6]/12 relative cursor-pointer overflow-hidden"
           >
             <div
-              className="absolute inset-y-0 left-0 bg-[#ff6b35] rounded-full transition-[width] duration-150"
+              className="absolute inset-y-0 left-0 bg-[#e8863c] rounded-full transition-[width] duration-150"
               style={{ width: `${progressPct}%` }}
             />
           </div>
 
-          <span className="font-mono-tabular text-xs text-[#8b96a8] w-11 text-right shrink-0">
+          <span className="font-mono-tabular text-xs text-[#9e8e80] w-11 text-right shrink-0">
             {project.length}
           </span>
 
@@ -213,7 +213,7 @@ export function WaveformConsole({
             type="button"
             onClick={() => onSeekPct(0)}
             aria-label="Return to start"
-            className="h-8 w-8 rounded-[4px] border border-[#e8ecf4]/12 bg-[#0f1218] text-[#a9b3c4] hover:text-[#e8ecf4] hover:border-[#e8ecf4]/25 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            className="h-8 w-8 rounded-[4px] border border-[#fdfaf6]/12 bg-[#0c0907] text-[#b8a89b] hover:text-[#fdfaf6] hover:border-[#fdfaf6]/25 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
           >
             <RotateCcw size={13} />
           </button>
@@ -235,8 +235,8 @@ export function WaveformConsole({
                   style={{ width: `${s.widthPct}%` }}
                   className={`px-2 py-1.5 rounded-[4px] text-[10px] font-mono-tabular uppercase tracking-wide text-left truncate transition-colors cursor-pointer border ${
                     selected
-                      ? "bg-[#ff6b35]/12 text-[#e8ecf4] border-[#ff6b35]/50"
-                      : "bg-[#0f1218] text-[#8b96a8] hover:text-[#e8ecf4] border-[#e8ecf4]/8"
+                      ? "bg-[#e8863c]/12 text-[#fdfaf6] border-[#e8863c]/50"
+                      : "bg-[#0c0907] text-[#9e8e80] hover:text-[#fdfaf6] border-[#fdfaf6]/8"
                   }`}
                 >
                   <span
@@ -251,7 +251,7 @@ export function WaveformConsole({
           </div>
 
           <div
-            className="h-28 w-full flex items-end gap-[2px] px-2.5 py-2.5 rounded-[4px] bg-[#0f1218] border border-[#e8ecf4]/8 relative cursor-pointer overflow-hidden"
+            className="h-28 w-full flex items-end gap-[2px] px-2.5 py-2.5 rounded-[4px] bg-[#0c0907] border border-[#fdfaf6]/8 relative cursor-pointer overflow-hidden"
             onClick={(e) => {
               const rect = e.currentTarget.getBoundingClientRect();
               const pct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
@@ -271,26 +271,26 @@ export function WaveformConsole({
                     height: `${amp}%`,
                     backgroundColor: played
                       ? inSelected
-                        ? "#00f2a1"
-                        : "#ff6b35"
+                        ? "#c9f34a"
+                        : "#e8863c"
                       : inSelected
-                      ? "rgba(255, 107, 53, 0.42)"
-                      : "rgba(232, 236, 244, 0.14)",
+                      ? "rgba(232, 134, 60, 0.42)"
+                      : "rgba(248, 238, 228, 0.14)",
                   }}
                 />
               );
             })}
             <div
-              className="absolute inset-y-0 w-[2px] bg-[#00f2a1] shadow-[0_0_8px_#00f2a1] pointer-events-none"
+              className="absolute inset-y-0 w-[2px] bg-[#c9f34a] shadow-[0_0_8px_#c9f34a] pointer-events-none"
               style={{ left: `${progressPct}%` }}
             />
           </div>
         </div>
 
         {/* Focused Section Coach Note */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#e8ecf4]/8">
-          <p className="text-[11px] text-[#a9b3c4] leading-relaxed max-w-xl">
-            <span className="font-mono-tabular text-[10px] uppercase text-[#ff6b35] mr-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#fdfaf6]/8">
+          <p className="text-[11px] text-[#b8a89b] leading-relaxed max-w-xl">
+            <span className="font-mono-tabular text-[10px] uppercase text-[#e8863c] mr-2">
               Section {String(sectionIndex).padStart(2, "0")} · {section.label}
             </span>
             {section.coachNote}
@@ -303,7 +303,7 @@ export function WaveformConsole({
                   onSelectSection(jumpTarget.id);
                   onSeekPct(jumpTarget.startPct + 1);
                 }}
-                className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#e8ecf4] hover:text-[#ff6b35] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#fdfaf6] hover:text-[#e8863c] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {jumpTarget.label}
                 <ArrowRight size={12} />
@@ -316,7 +316,7 @@ export function WaveformConsole({
                   `How should I refine the ${section.label} section of "${project.title}" (${project.genre}, ${project.bpm} BPM, ${project.musicalKey})?`
                 )
               }
-              className="px-2.5 py-1.5 rounded-[4px] border border-[#e8ecf4]/16 bg-[#0f1218] text-[10px] font-mono-tabular uppercase tracking-wider text-[#e8ecf4] hover:bg-[#ff6b35] hover:border-[#ff6b35] hover:text-[#0c0d10] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-2.5 py-1.5 rounded-[4px] border border-[#fdfaf6]/16 bg-[#0c0907] text-[10px] font-mono-tabular uppercase tracking-wider text-[#fdfaf6] hover:bg-[#e8863c] hover:border-[#e8863c] hover:text-[#15110d] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Ask Copilot
             </button>
@@ -328,28 +328,28 @@ export function WaveformConsole({
       <aside
         className={`${sideSlot ? "xl:col-span-3" : "xl:col-span-4"} studio-surface p-5 flex flex-col justify-between gap-4`}
       >
-        <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#e8ecf4]/8">
+        <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#fdfaf6]/8">
           <div>
-            <p className="text-[10px] font-mono-tabular uppercase tracking-[0.12em] text-[#8b96a8]">
+            <p className="text-[10px] font-mono-tabular uppercase tracking-[0.12em] text-[#9e8e80]">
               Live Analysis
             </p>
-            <h3 className="font-display text-lg font-bold tracking-tight text-[#e8ecf4]">
+            <h3 className="font-display text-lg font-bold tracking-tight text-[#fdfaf6]">
               Phase & Motion
             </h3>
           </div>
           <span
             className={`font-mono-tabular text-[10px] uppercase px-2 py-0.5 rounded-[3px] border ${
               isPlaying
-                ? "text-[#00f2a1] border-[#00f2a1]/35 bg-[#00f2a1]/10"
-                : "text-[#a9b3c4] border-[#e8ecf4]/12 bg-[#0f1218]"
+                ? "text-[#c9f34a] border-[#c9f34a]/35 bg-[#c9f34a]/10"
+                : "text-[#b8a89b] border-[#fdfaf6]/12 bg-[#0c0907]"
             }`}
           >
             {isPlaying ? "Running" : "Held"}
           </span>
         </div>
 
-        <div className="rounded-[6px] bg-[#0f1218] border border-[#e8ecf4]/8 p-3 flex items-center justify-center">
-          <div className="relative flex items-center justify-center w-[156px] h-[156px] rounded-full border border-dashed border-[#00f2a1]/25">
+        <div className="rounded-[6px] bg-[#0c0907] border border-[#fdfaf6]/8 p-3 flex items-center justify-center">
+          <div className="relative flex items-center justify-center w-[156px] h-[156px] rounded-full border border-dashed border-[#c9f34a]/25">
             <canvas
               ref={canvasRef}
               width={220}
@@ -360,36 +360,36 @@ export function WaveformConsole({
           </div>
         </div>
 
-        <div className="flex items-baseline justify-between border-b border-[#e8ecf4]/8 pb-3">
+        <div className="flex items-baseline justify-between border-b border-[#fdfaf6]/8 pb-3">
           <div>
-            <span className="font-mono-tabular text-3xl font-bold text-[#e8ecf4]">
+            <span className="font-mono-tabular text-3xl font-bold text-[#fdfaf6]">
               {grooveScore}
             </span>
-            <span className="ml-2 font-mono-tabular text-[10px] uppercase tracking-wider text-[#8b96a8]">
+            <span className="ml-2 font-mono-tabular text-[10px] uppercase tracking-wider text-[#9e8e80]">
               Groove
             </span>
           </div>
-          <span className="text-[10px] font-mono-tabular uppercase text-[#00f2a1]">
+          <span className="text-[10px] font-mono-tabular uppercase text-[#c9f34a]">
             {grooveScore >= 85 ? "Pocket locked" : "Tune swing"}
           </span>
         </div>
 
         <dl className="grid grid-cols-3 gap-2">
           <div>
-            <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#8b96a8]">Phase</dt>
-            <dd className="font-mono-tabular text-xs font-bold text-[#e8ecf4] mt-0.5">
+            <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#9e8e80]">Phase</dt>
+            <dd className="font-mono-tabular text-xs font-bold text-[#fdfaf6] mt-0.5">
               +{project.phaseValue.toFixed(2)}
             </dd>
           </div>
           <div>
-            <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#8b96a8]">Headroom</dt>
-            <dd className="font-mono-tabular text-xs font-bold text-[#e8ecf4] mt-0.5">
+            <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#9e8e80]">Headroom</dt>
+            <dd className="font-mono-tabular text-xs font-bold text-[#fdfaf6] mt-0.5">
               {project.headroomDb.toFixed(1)} dB
             </dd>
           </div>
           <div>
-            <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#8b96a8]">Dynamics</dt>
-            <dd className="font-mono-tabular text-xs font-bold text-[#e8ecf4] mt-0.5">
+            <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#9e8e80]">Dynamics</dt>
+            <dd className="font-mono-tabular text-xs font-bold text-[#fdfaf6] mt-0.5">
               {project.dynamicsLu.toFixed(1)} LU
             </dd>
           </div>

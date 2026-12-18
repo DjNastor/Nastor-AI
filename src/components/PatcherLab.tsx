@@ -91,11 +91,11 @@ export function PatcherLab({ onAskCopilot }: { onAskCopilot: (prompt: string) =>
   };
 
   return (
-    <section className="studio-surface-warm rounded-[4px] p-5 sm:p-6 space-y-5 border border-[#ff6b35]/30">
+    <section className="studio-surface-warm rounded-[4px] p-5 sm:p-6 space-y-5 border border-[#e8863c]/30">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs text-[#ff6b35] mb-1">FL Patcher-inspired routing designer</p>
-          <h2 className="font-display text-2xl font-semibold text-[#e8ecf4]">
+          <p className="text-xs text-[#e8863c] mb-1">FL Patcher-inspired routing designer</p>
+          <h2 className="font-display text-2xl font-semibold text-[#fdfaf6]">
             Visual effect chain builder
           </h2>
         </div>
@@ -104,13 +104,13 @@ export function PatcherLab({ onAskCopilot }: { onAskCopilot: (prompt: string) =>
             type="text"
             value={chainName}
             onChange={(e) => setChainName(e.target.value)}
-            className="bg-[#0c0d10] border border-[#e8ecf4]/12 rounded-[4px] px-3 py-1.5 text-xs text-[#e8ecf4]"
+            className="bg-[#15110d] border border-[#fdfaf6]/12 rounded-[4px] px-3 py-1.5 text-xs text-[#fdfaf6]"
             aria-label="Chain preset name"
           />
           <button
             type="button"
             onClick={saveChain}
-            className="px-3 py-1.5 rounded-[4px] bg-[#ff6b35] text-[#0c0d10] hover:bg-[#ff804f] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-[4px] bg-[#e8863c] text-[#15110d] hover:bg-[#f0954e] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Save size={13} />
             Save chain
@@ -118,34 +118,34 @@ export function PatcherLab({ onAskCopilot }: { onAskCopilot: (prompt: string) =>
         </div>
       </div>
 
-      {notice && <p className="text-xs text-[#00f2a1]">{notice}</p>}
+      {notice && <p className="text-xs text-[#c9f34a]">{notice}</p>}
 
       {/* Signal Flow Chain */}
       <div className="overflow-x-auto pb-2">
         <div className="flex items-center gap-2 min-w-max">
-          <div className="rounded-[4px] bg-[#0c0d10] border border-[#00f2a1]/40 px-3 py-3 text-center shrink-0">
-            <p className="text-[10px] font-mono-tabular text-[#00f2a1]">IN</p>
-            <p className="text-xs font-semibold text-[#e8ecf4]">Stem Bus</p>
+          <div className="rounded-[4px] bg-[#15110d] border border-[#c9f34a]/40 px-3 py-3 text-center shrink-0">
+            <p className="text-[10px] font-mono-tabular text-[#c9f34a]">IN</p>
+            <p className="text-xs font-semibold text-[#fdfaf6]">Stem Bus</p>
           </div>
 
           {nodes.map((node, idx) => (
             <div key={node.id} className="flex items-center gap-2 shrink-0">
-              <ArrowRight size={14} className="text-[#ff6b35]" />
+              <ArrowRight size={14} className="text-[#e8863c]" />
               <div
                 className={`w-[168px] rounded-[4px] p-3 border space-y-2.5 transition-opacity ${
                   node.active
-                    ? "bg-[#12151b] border-[#ff6b35]/45"
-                    : "bg-[#0c0d10]/60 border-[#e8ecf4]/10 opacity-60"
+                    ? "bg-[#1e1813] border-[#e8863c]/45"
+                    : "bg-[#15110d]/60 border-[#fdfaf6]/10 opacity-60"
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] font-mono-tabular text-[#8b96a8]">{node.type}</span>
+                  <span className="text-[10px] font-mono-tabular text-[#9e8e80]">{node.type}</span>
                   <div className="flex items-center gap-0.5">
                     <button
                       type="button"
                       onClick={() => moveNode(idx, -1)}
                       disabled={idx === 0}
-                      className="h-5 w-5 rounded hover:bg-[#e8ecf4]/10 text-[#8b96a8] disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                      className="h-5 w-5 rounded hover:bg-[#fdfaf6]/10 text-[#9e8e80] disabled:opacity-30 flex items-center justify-center cursor-pointer"
                       aria-label="Move left"
                     >
                       <ChevronLeft size={12} />
@@ -154,7 +154,7 @@ export function PatcherLab({ onAskCopilot }: { onAskCopilot: (prompt: string) =>
                       type="button"
                       onClick={() => moveNode(idx, 1)}
                       disabled={idx === nodes.length - 1}
-                      className="h-5 w-5 rounded hover:bg-[#e8ecf4]/10 text-[#8b96a8] disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                      className="h-5 w-5 rounded hover:bg-[#fdfaf6]/10 text-[#9e8e80] disabled:opacity-30 flex items-center justify-center cursor-pointer"
                       aria-label="Move right"
                     >
                       <ChevronRight size={12} />
@@ -167,7 +167,7 @@ export function PatcherLab({ onAskCopilot }: { onAskCopilot: (prompt: string) =>
                         )
                       }
                       className={`h-5 w-5 rounded flex items-center justify-center cursor-pointer ${
-                        node.active ? "text-[#00f2a1]" : "text-[#8b96a8]"
+                        node.active ? "text-[#c9f34a]" : "text-[#9e8e80]"
                       }`}
                       aria-label={node.active ? "Bypass node" : "Enable node"}
                     >
@@ -176,7 +176,7 @@ export function PatcherLab({ onAskCopilot }: { onAskCopilot: (prompt: string) =>
                     <button
                       type="button"
                       onClick={() => setNodes((prev) => prev.filter((n) => n.id !== node.id))}
-                      className="h-5 w-5 rounded text-[#8b96a8] hover:text-[#e8ecf4] flex items-center justify-center cursor-pointer"
+                      className="h-5 w-5 rounded text-[#9e8e80] hover:text-[#fdfaf6] flex items-center justify-center cursor-pointer"
                       aria-label="Remove node"
                     >
                       <Trash2 size={11} />
@@ -184,12 +184,12 @@ export function PatcherLab({ onAskCopilot }: { onAskCopilot: (prompt: string) =>
                   </div>
                 </div>
 
-                <p className="text-xs font-semibold text-[#e8ecf4] truncate">{node.name}</p>
+                <p className="text-xs font-semibold text-[#fdfaf6] truncate">{node.name}</p>
 
                 <div className="space-y-1">
                   <div className="flex justify-between text-[10px] font-mono-tabular">
-                    <span className="text-[#8b96a8]">{node.paramLabel}</span>
-                    <span className="text-[#ff6b35]">
+                    <span className="text-[#9e8e80]">{node.paramLabel}</span>
+                    <span className="text-[#e8863c]">
                       {node.paramValue} {node.unit}
                     </span>
                   </div>
@@ -212,25 +212,25 @@ export function PatcherLab({ onAskCopilot }: { onAskCopilot: (prompt: string) =>
             </div>
           ))}
 
-          <ArrowRight size={14} className="text-[#ff6b35]" />
-          <div className="rounded-[4px] bg-[#0c0d10] border border-[#ff6b35]/40 px-3 py-3 text-center shrink-0">
-            <p className="text-[10px] font-mono-tabular text-[#ff6b35]">OUT</p>
-            <p className="text-xs font-semibold text-[#e8ecf4]">Master</p>
+          <ArrowRight size={14} className="text-[#e8863c]" />
+          <div className="rounded-[4px] bg-[#15110d] border border-[#e8863c]/40 px-3 py-3 text-center shrink-0">
+            <p className="text-[10px] font-mono-tabular text-[#e8863c]">OUT</p>
+            <p className="text-xs font-semibold text-[#fdfaf6]">Master</p>
           </div>
         </div>
       </div>
 
       {/* Add module bar + Macros */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-3 border-t border-[#e8ecf4]/10">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-3 border-t border-[#fdfaf6]/10">
         <div className="lg:col-span-7 space-y-2">
-          <p className="text-[11px] font-medium text-[#8b96a8]">Add effect block</p>
+          <p className="text-[11px] font-medium text-[#9e8e80]">Add effect block</p>
           <div className="flex flex-wrap gap-1.5">
             {NODE_LIBRARY.map((tpl) => (
               <button
                 key={tpl.name}
                 type="button"
                 onClick={() => addNode(tpl)}
-                className="px-2.5 py-1.5 rounded bg-[#e8ecf4]/[0.06] text-[#e8ecf4] hover:bg-[#ff6b35] hover:text-[#0c0d10] text-xs inline-flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1.5 rounded bg-[#fdfaf6]/[0.06] text-[#fdfaf6] hover:bg-[#e8863c] hover:text-[#15110d] text-xs inline-flex items-center gap-1 cursor-pointer"
               >
                 <Plus size={12} />
                 {tpl.name}
@@ -242,7 +242,7 @@ export function PatcherLab({ onAskCopilot }: { onAskCopilot: (prompt: string) =>
         <div className="lg:col-span-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
           {(["warmth", "air", "glue", "width"] as const).map((m) => (
             <label key={m} className="space-y-1 text-center">
-              <span className="text-[10px] uppercase tracking-wider text-[#8b96a8] block">{m}</span>
+              <span className="text-[10px] uppercase tracking-wider text-[#9e8e80] block">{m}</span>
               <input
                 type="range"
                 min={0}
@@ -251,17 +251,17 @@ export function PatcherLab({ onAskCopilot }: { onAskCopilot: (prompt: string) =>
                 onChange={(e) => setMacros({ ...macros, [m]: Number(e.target.value) })}
                 className="studio-slider w-full"
               />
-              <span className="text-[11px] font-mono-tabular text-[#e8ecf4] block">{macros[m]}%</span>
+              <span className="text-[11px] font-mono-tabular text-[#fdfaf6] block">{macros[m]}%</span>
             </label>
           ))}
         </div>
       </div>
 
       {/* Saved Chains & Copilot Export */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#e8ecf4]/10">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#fdfaf6]/10">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {savedChains.length === 0 ? (
-            <span className="text-[#8b96a8]">No saved chains yet. Design a routing path and click Save chain.</span>
+            <span className="text-[#9e8e80]">No saved chains yet. Design a routing path and click Save chain.</span>
           ) : (
             savedChains.map((sc) => (
               <button
@@ -271,7 +271,7 @@ export function PatcherLab({ onAskCopilot }: { onAskCopilot: (prompt: string) =>
                   setChainName(sc.name);
                   setNodes(sc.nodes.map((n) => ({ ...n })));
                 }}
-                className="px-2.5 py-1 rounded bg-[#0c0d10] border border-[#e8ecf4]/15 text-[#e8ecf4] hover:border-[#ff6b35] cursor-pointer"
+                className="px-2.5 py-1 rounded bg-[#15110d] border border-[#fdfaf6]/15 text-[#fdfaf6] hover:border-[#e8863c] cursor-pointer"
               >
                 {sc.name}
               </button>
@@ -288,7 +288,7 @@ export function PatcherLab({ onAskCopilot }: { onAskCopilot: (prompt: string) =>
                 .join("\n")}\nMacros: Warmth ${macros.warmth}%, Air ${macros.air}%, Glue ${macros.glue}%, Width ${macros.width}%.`
             )
           }
-          className="text-xs font-medium text-[#ff6b35] hover:text-[#e8ecf4] inline-flex items-center gap-1.5 cursor-pointer"
+          className="text-xs font-medium text-[#e8863c] hover:text-[#fdfaf6] inline-flex items-center gap-1.5 cursor-pointer"
         >
           <Sparkles size={13} />
           Convert to FL / JUCE spec

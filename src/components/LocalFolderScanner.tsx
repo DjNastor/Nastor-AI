@@ -183,7 +183,7 @@ export function LocalFolderScanner({
             label: "Foundation",
             startPct: 15,
             widthPct: 23,
-            color: "#ff6b35",
+            color: "#e8863c",
             coachNote: "Check kick & log drum separation around 52–120 Hz.",
             jumpTargetId: "vocal",
           },
@@ -192,7 +192,7 @@ export function LocalFolderScanner({
             label: "Vocal",
             startPct: 38,
             widthPct: 17,
-            color: "#ff6b35",
+            color: "#e8863c",
             coachNote: "Verify dry vocal presence before adding reverb throws.",
             jumpTargetId: "break",
           },
@@ -210,7 +210,7 @@ export function LocalFolderScanner({
             label: "Peak",
             startPct: 68,
             widthPct: 21,
-            color: "#00f2a1",
+            color: "#c9f34a",
             coachNote: "Confirm -6 dB premaster headroom before export.",
             jumpTargetId: "outro",
           },
@@ -235,19 +235,19 @@ export function LocalFolderScanner({
 
   return (
     <section className="studio-surface p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#e8ecf4]/8">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#fdfaf6]/8">
         <div className="flex items-start gap-3">
-          <div className="h-9 w-9 rounded-[4px] bg-[#0f1218] border border-[#ff6b35]/35 text-[#ff6b35] flex items-center justify-center shrink-0">
+          <div className="h-9 w-9 rounded-[4px] bg-[#0c0907] border border-[#e8863c]/35 text-[#e8863c] flex items-center justify-center shrink-0">
             <FolderOpen size={17} />
           </div>
           <div>
-            <p className="text-[10px] font-mono-tabular uppercase tracking-[0.12em] text-[#ff6b35]">
+            <p className="text-[10px] font-mono-tabular uppercase tracking-[0.12em] text-[#e8863c]">
               Read-Only Local Browser Scan
             </p>
-            <h2 className="font-display text-lg font-bold text-[#e8ecf4]">
+            <h2 className="font-display text-lg font-bold text-[#fdfaf6]">
               Search projects on your computer
             </h2>
-            <p className="text-xs text-[#8b96a8]">
+            <p className="text-xs text-[#9e8e80]">
               Pick any folder on your PC (FL Studio projects, Afro House packs, stems). Files stay on your device.
             </p>
           </div>
@@ -268,7 +268,7 @@ export function LocalFolderScanner({
           <button
             type="button"
             onClick={() => folderInputRef.current?.click()}
-            className="px-4 py-2 rounded-[4px] bg-[#ff6b35] text-[#0c0d10] hover:bg-[#ff804f] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="px-4 py-2 rounded-[4px] bg-[#e8863c] text-[#15110d] hover:bg-[#f0954e] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <FolderOpen size={14} />
             {entries.length > 0 ? "Choose another folder" : "Select folder on PC"}
@@ -284,7 +284,7 @@ export function LocalFolderScanner({
                 setStatusNote(null);
               }}
               aria-label="Clear scan results"
-              className="h-8 w-8 rounded-[4px] bg-[#0f1218] border border-[#e8ecf4]/12 text-[#8b96a8] hover:text-[#e8ecf4] flex items-center justify-center cursor-pointer"
+              className="h-8 w-8 rounded-[4px] bg-[#0c0907] border border-[#fdfaf6]/12 text-[#9e8e80] hover:text-[#fdfaf6] flex items-center justify-center cursor-pointer"
             >
               <X size={14} />
             </button>
@@ -293,7 +293,7 @@ export function LocalFolderScanner({
       </div>
 
       {statusNote && (
-        <p className="text-xs font-mono-tabular text-[#00f2a1] bg-[#00f2a1]/10 border border-[#00f2a1]/25 rounded-[4px] px-3 py-2">
+        <p className="text-xs font-mono-tabular text-[#c9f34a] bg-[#c9f34a]/10 border border-[#c9f34a]/25 rounded-[4px] px-3 py-2">
           {statusNote}
         </p>
       )}
@@ -302,17 +302,17 @@ export function LocalFolderScanner({
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="relative flex-1 min-w-[220px]">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8b96a8]" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9e8e80]" />
               <input
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={`Search inside "${rootFolderName}" by name, subfolder, or extension...`}
-                className="w-full rounded-[4px] bg-[#0f1218] border border-[#e8ecf4]/12 pl-9 pr-3 py-2 text-xs text-[#e8ecf4] placeholder:text-[#8b96a8] focus:border-[#ff6b35] focus:outline-none"
+                className="w-full rounded-[4px] bg-[#0c0907] border border-[#fdfaf6]/12 pl-9 pr-3 py-2 text-xs text-[#fdfaf6] placeholder:text-[#9e8e80] focus:border-[#e8863c] focus:outline-none"
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-1 p-0.5 rounded-[4px] bg-[#0f1218] border border-[#e8ecf4]/8">
+            <div className="flex flex-wrap items-center gap-1 p-0.5 rounded-[4px] bg-[#0c0907] border border-[#fdfaf6]/8">
               {[
                 { id: "all", label: `All (${entries.length})` },
                 { id: "flp", label: `FLP (${counts.flp})` },
@@ -326,8 +326,8 @@ export function LocalFolderScanner({
                   onClick={() => setFilterCat(tab.id as typeof filterCat)}
                   className={`px-2.5 py-1 rounded-[3px] text-[10px] font-mono-tabular cursor-pointer ${
                     filterCat === tab.id
-                      ? "bg-[#ff6b35] text-[#0c0d10] font-bold"
-                      : "text-[#8b96a8] hover:text-[#e8ecf4]"
+                      ? "bg-[#e8863c] text-[#15110d] font-bold"
+                      : "text-[#9e8e80] hover:text-[#fdfaf6]"
                   }`}
                 >
                   {tab.label}
@@ -336,9 +336,9 @@ export function LocalFolderScanner({
             </div>
           </div>
 
-          <div className="max-h-[300px] overflow-y-auto divide-y divide-[#e8ecf4]/8 rounded-[4px] bg-[#0f1218] border border-[#e8ecf4]/8">
+          <div className="max-h-[300px] overflow-y-auto divide-y divide-[#fdfaf6]/8 rounded-[4px] bg-[#0c0907] border border-[#fdfaf6]/8">
             {filtered.length === 0 ? (
-              <p className="p-5 text-center text-xs text-[#8b96a8]">
+              <p className="p-5 text-center text-xs text-[#9e8e80]">
                 No scanned files match "{query}".
               </p>
             ) : (
@@ -353,22 +353,22 @@ export function LocalFolderScanner({
                 return (
                   <div
                     key={entry.id}
-                    className="px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-[#e8ecf4]/[0.03]"
+                    className="px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-[#fdfaf6]/[0.03]"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <Icon
                         size={14}
                         className={
                           entry.category === "flp"
-                            ? "text-[#ff6b35] shrink-0"
+                            ? "text-[#e8863c] shrink-0"
                             : entry.category === "audio"
-                            ? "text-[#00f2a1] shrink-0"
-                            : "text-[#8b96a8] shrink-0"
+                            ? "text-[#c9f34a] shrink-0"
+                            : "text-[#9e8e80] shrink-0"
                         }
                       />
                       <div className="min-w-0">
-                        <p className="text-xs font-medium text-[#e8ecf4] truncate">{entry.name}</p>
-                        <p className="text-[10.5px] font-mono-tabular text-[#8b96a8] truncate">
+                        <p className="text-xs font-medium text-[#fdfaf6] truncate">{entry.name}</p>
+                        <p className="text-[10.5px] font-mono-tabular text-[#9e8e80] truncate">
                           {entry.relativePath} · {formatSize(entry.size)}
                         </p>
                       </div>
@@ -379,7 +379,7 @@ export function LocalFolderScanner({
                         type="button"
                         disabled={importingId === entry.id}
                         onClick={() => handleImport(entry)}
-                        className="px-2.5 py-1 rounded-[4px] bg-[#181d26] border border-[#e8ecf4]/12 text-[10px] font-mono-tabular text-[#e8ecf4] hover:border-[#ff6b35] hover:text-[#ff6b35] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                        className="px-2.5 py-1 rounded-[4px] bg-[#271f19] border border-[#fdfaf6]/12 text-[10px] font-mono-tabular text-[#fdfaf6] hover:border-[#e8863c] hover:text-[#e8863c] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
                       >
                         {importingId === entry.id ? (
                           <Loader2 size={11} className="animate-spin" />
@@ -395,7 +395,7 @@ export function LocalFolderScanner({
             )}
           </div>
           {filtered.length > 150 && (
-            <p className="text-[10.5px] font-mono-tabular text-[#8b96a8]">
+            <p className="text-[10.5px] font-mono-tabular text-[#9e8e80]">
               Showing first 150 of {filtered.length.toLocaleString()} matches (total scanned: {totalScanned.toLocaleString()}). Narrow your search to see specific tracks.
             </p>
           )}

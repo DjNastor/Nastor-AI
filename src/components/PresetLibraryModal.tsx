@@ -295,22 +295,22 @@ export function PresetLibraryModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="preset-modal-title"
-        className="w-full max-w-4xl max-h-[90vh] bg-[#12151b] border border-[#ff6b35]/60 shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-4xl max-h-[90vh] bg-[#1e1813] border border-[#e8863c]/60 shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 bg-[#0c0d10] border-b border-[#e8ecf4]/20 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-5 py-4 bg-[#15110d] border-b border-[#fdfaf6]/20 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="h-9 w-9 bg-black border border-[#ff6b35] text-[#ff6b35] flex items-center justify-center shrink-0">
+            <div className="h-9 w-9 bg-black border border-[#e8863c] text-[#e8863c] flex items-center justify-center shrink-0">
               <Sliders size={16} />
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#ff6b35]">
+              <p className="text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#e8863c]">
                 Routing & VST Vault · {cloudSignedIn ? "Firestore + Local" : "Local Storage"}
               </p>
               <h2
                 id="preset-modal-title"
-                className="font-display text-lg sm:text-xl font-extrabold uppercase tracking-tight text-[#e8ecf4] truncate"
+                className="font-display text-lg sm:text-xl font-extrabold uppercase tracking-tight text-[#fdfaf6] truncate"
               >
                 Preset Library Modal
               </h2>
@@ -318,14 +318,14 @@ export function PresetLibraryModal({
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="flex items-center border border-[#e8ecf4]/20 bg-black p-0.5">
+            <div className="flex items-center border border-[#fdfaf6]/20 bg-black p-0.5">
               <button
                 type="button"
                 onClick={() => setTab("browse")}
                 className={`px-3 py-1.5 text-[10px] font-mono-tabular uppercase tracking-wider cursor-pointer ${
                   tab === "browse"
-                    ? "bg-[#ff6b35] text-[#0c0d10] font-bold"
-                    : "text-[#a9b3c4] hover:text-[#e8ecf4]"
+                    ? "bg-[#e8863c] text-[#15110d] font-bold"
+                    : "text-[#b8a89b] hover:text-[#fdfaf6]"
                 }`}
               >
                 Browse ({presets.length})
@@ -335,8 +335,8 @@ export function PresetLibraryModal({
                 onClick={handleOpenSaveTab}
                 className={`px-3 py-1.5 text-[10px] font-mono-tabular uppercase tracking-wider cursor-pointer ${
                   tab === "save"
-                    ? "bg-[#ff6b35] text-[#0c0d10] font-bold"
-                    : "text-[#a9b3c4] hover:text-[#e8ecf4]"
+                    ? "bg-[#e8863c] text-[#15110d] font-bold"
+                    : "text-[#b8a89b] hover:text-[#fdfaf6]"
                 }`}
               >
                 + Save Config
@@ -346,7 +346,7 @@ export function PresetLibraryModal({
               type="button"
               onClick={onClose}
               aria-label="Close preset library"
-              className="h-8 w-8 border border-[#e8ecf4]/20 text-[#a9b3c4] hover:text-[#e8ecf4] hover:border-[#ff6b35] flex items-center justify-center cursor-pointer"
+              className="h-8 w-8 border border-[#fdfaf6]/20 text-[#b8a89b] hover:text-[#fdfaf6] hover:border-[#e8863c] flex items-center justify-center cursor-pointer"
             >
               <X size={16} />
             </button>
@@ -354,7 +354,7 @@ export function PresetLibraryModal({
         </div>
 
         {statusMsg && (
-          <div className="px-5 py-2 bg-[#00f2a1]/12 border-b border-[#00f2a1]/40 text-xs font-mono-tabular text-[#00f2a1]">
+          <div className="px-5 py-2 bg-[#c9f34a]/12 border-b border-[#c9f34a]/40 text-xs font-mono-tabular text-[#c9f34a]">
             {statusMsg}
           </div>
         )}
@@ -367,7 +367,7 @@ export function PresetLibraryModal({
                 <div className="relative flex-1 min-w-[220px]">
                   <Search
                     size={14}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8b96a8]"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9e8e80]"
                   />
                   <input
                     autoFocus
@@ -375,13 +375,13 @@ export function PresetLibraryModal({
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search preset, VST, channel routing, mixer track, or genre..."
-                    className="w-full bg-black border border-[#e8ecf4]/20 pl-9 pr-3 py-2 text-xs text-[#e8ecf4] placeholder:text-[#8b96a8] focus:border-[#ff6b35] focus:outline-none"
+                    className="w-full bg-black border border-[#fdfaf6]/20 pl-9 pr-3 py-2 text-xs text-[#fdfaf6] placeholder:text-[#9e8e80] focus:border-[#e8863c] focus:outline-none"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={() => importInputRef.current?.click()}
-                  className="px-3 py-2 bg-[#0c0d10] border border-[#e8ecf4]/20 text-[10px] font-mono-tabular uppercase tracking-wider text-[#e8ecf4] hover:border-[#ff6b35] inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-2 bg-[#15110d] border border-[#fdfaf6]/20 text-[10px] font-mono-tabular uppercase tracking-wider text-[#fdfaf6] hover:border-[#e8863c] inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Upload size={12} />
                   Import JSON
@@ -399,7 +399,7 @@ export function PresetLibraryModal({
                 <button
                   type="button"
                   onClick={() => handleExportPreset()}
-                  className="px-3 py-2 bg-[#0c0d10] border border-[#e8ecf4]/20 text-[10px] font-mono-tabular uppercase tracking-wider text-[#e8ecf4] hover:border-[#ff6b35] inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-2 bg-[#15110d] border border-[#fdfaf6]/20 text-[10px] font-mono-tabular uppercase tracking-wider text-[#fdfaf6] hover:border-[#e8863c] inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Download size={12} />
                   Export All
@@ -414,8 +414,8 @@ export function PresetLibraryModal({
                     onClick={() => setCategory(cat)}
                     className={`px-2.5 py-1 border text-[10px] font-mono-tabular uppercase tracking-wider cursor-pointer ${
                       category === cat
-                        ? "bg-[#ff6b35] text-[#0c0d10] border-[#ff6b35] font-bold"
-                        : "bg-[#0c0d10] text-[#a9b3c4] border-[#e8ecf4]/15 hover:text-[#e8ecf4]"
+                        ? "bg-[#e8863c] text-[#15110d] border-[#e8863c] font-bold"
+                        : "bg-[#15110d] text-[#b8a89b] border-[#fdfaf6]/15 hover:text-[#fdfaf6]"
                     }`}
                   >
                     {cat}
@@ -424,14 +424,14 @@ export function PresetLibraryModal({
               </div>
 
               {filtered.length === 0 ? (
-                <div className="border border-[#e8ecf4]/15 bg-black p-8 text-center space-y-2">
-                  <p className="text-xs text-[#8b96a8]">
+                <div className="border border-[#fdfaf6]/15 bg-black p-8 text-center space-y-2">
+                  <p className="text-xs text-[#9e8e80]">
                     No presets match &ldquo;{search}&rdquo; in {category}.
                   </p>
                   <button
                     type="button"
                     onClick={handleOpenSaveTab}
-                    className="px-3 py-1.5 bg-[#ff6b35] text-[#0c0d10] text-[10px] font-mono-tabular uppercase font-bold cursor-pointer"
+                    className="px-3 py-1.5 bg-[#e8863c] text-[#15110d] text-[10px] font-mono-tabular uppercase font-bold cursor-pointer"
                   >
                     Save current routing & VST config
                   </button>
@@ -443,10 +443,10 @@ export function PresetLibraryModal({
                     return (
                       <article
                         key={p.id}
-                        className="bg-[#0c0d10] border border-[#e8ecf4]/20 hover:border-[#ff6b35]/65 p-4 flex flex-col justify-between gap-3 transition-colors"
+                        className="bg-[#15110d] border border-[#fdfaf6]/20 hover:border-[#e8863c]/65 p-4 flex flex-col justify-between gap-3 transition-colors"
                       >
                         <div className="space-y-2">
-                          <div className="flex items-center justify-between gap-2 text-[10px] font-mono-tabular uppercase text-[#8b96a8]">
+                          <div className="flex items-center justify-between gap-2 text-[10px] font-mono-tabular uppercase text-[#9e8e80]">
                             <span>{p.category}</span>
                             <span>
                               {p.bpm ?? 120} BPM · {p.swing !== undefined ? `${p.swing}% swing · ` : ""}
@@ -454,20 +454,20 @@ export function PresetLibraryModal({
                             </span>
                           </div>
                           <div>
-                            <h3 className="font-display text-base font-bold uppercase tracking-tight text-[#e8ecf4]">
+                            <h3 className="font-display text-base font-bold uppercase tracking-tight text-[#fdfaf6]">
                               {p.name}
                             </h3>
-                            <p className="text-[11px] text-[#ff6b35] font-mono-tabular">
+                            <p className="text-[11px] text-[#e8863c] font-mono-tabular">
                               {p.targetPlugin}
                             </p>
                           </div>
 
                           {p.channelRouting && p.channelRouting.length > 0 && (
-                            <div className="border border-[#e8ecf4]/12 bg-black p-2 space-y-1">
-                              <p className="text-[9px] font-mono-tabular uppercase tracking-wider text-[#8b96a8]">
+                            <div className="border border-[#fdfaf6]/12 bg-black p-2 space-y-1">
+                              <p className="text-[9px] font-mono-tabular uppercase tracking-wider text-[#9e8e80]">
                                 Channel Routing
                               </p>
-                              <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[10px] font-mono-tabular text-[#a9b3c4]">
+                              <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[10px] font-mono-tabular text-[#b8a89b]">
                                 {p.channelRouting.map((r) => (
                                   <span key={r.id} className="truncate">
                                     CH{r.mixerTrack} {r.name} &rarr; {r.sendBus}
@@ -478,11 +478,11 @@ export function PresetLibraryModal({
                           )}
 
                           {p.vstConfig && p.vstConfig.length > 0 && (
-                            <div className="border border-[#e8ecf4]/12 bg-black p-2 space-y-1">
-                              <p className="text-[9px] font-mono-tabular uppercase tracking-wider text-[#8b96a8]">
+                            <div className="border border-[#fdfaf6]/12 bg-black p-2 space-y-1">
+                              <p className="text-[9px] font-mono-tabular uppercase tracking-wider text-[#9e8e80]">
                                 VST Chain ({p.vstConfig.filter((v) => v.active).length} active)
                               </p>
-                              <p className="text-[10px] font-mono-tabular text-[#00f2a1] leading-snug">
+                              <p className="text-[10px] font-mono-tabular text-[#c9f34a] leading-snug">
                                 {p.vstConfig
                                   .filter((v) => v.active)
                                   .map((v) => `${v.name}`)
@@ -492,18 +492,18 @@ export function PresetLibraryModal({
                           )}
 
                           {!p.channelRouting && !p.vstConfig && p.notes && (
-                            <p className="text-[11px] text-[#a9b3c4] leading-relaxed">{p.notes}</p>
+                            <p className="text-[11px] text-[#b8a89b] leading-relaxed">{p.notes}</p>
                           )}
                         </div>
 
-                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#e8ecf4]/12">
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#fdfaf6]/12">
                           <button
                             type="button"
                             onClick={() => handleLoad(p)}
                             className={`px-3 py-1.5 text-[10px] font-mono-tabular uppercase tracking-wider font-bold inline-flex items-center gap-1.5 cursor-pointer ${
                               isLoaded
-                                ? "bg-[#00f2a1] text-[#0c0d10]"
-                                : "bg-[#ff6b35] text-[#0c0d10] hover:bg-[#ff804f]"
+                                ? "bg-[#c9f34a] text-[#15110d]"
+                                : "bg-[#e8863c] text-[#15110d] hover:bg-[#f0954e]"
                             }`}
                           >
                             {isLoaded ? <Check size={12} /> : <Sliders size={12} />}
@@ -515,7 +515,7 @@ export function PresetLibraryModal({
                               type="button"
                               onClick={() => handleExportPreset(p)}
                               aria-label={`Export ${p.name}`}
-                              className="h-7 w-7 border border-[#e8ecf4]/20 text-[#a9b3c4] hover:text-[#e8ecf4] hover:border-[#ff6b35] flex items-center justify-center cursor-pointer"
+                              className="h-7 w-7 border border-[#fdfaf6]/20 text-[#b8a89b] hover:text-[#fdfaf6] hover:border-[#e8863c] flex items-center justify-center cursor-pointer"
                             >
                               <Download size={12} />
                             </button>
@@ -523,7 +523,7 @@ export function PresetLibraryModal({
                               type="button"
                               onClick={() => onDeletePreset(p)}
                               aria-label={`Delete ${p.name}`}
-                              className="h-7 w-7 border border-[#e8ecf4]/20 text-[#8b96a8] hover:text-[#e8ecf4] hover:bg-[#8e2b18] hover:border-[#8e2b18] flex items-center justify-center cursor-pointer"
+                              className="h-7 w-7 border border-[#fdfaf6]/20 text-[#9e8e80] hover:text-[#fdfaf6] hover:bg-[#8e2b18] hover:border-[#8e2b18] flex items-center justify-center cursor-pointer"
                             >
                               <Trash2 size={12} />
                             </button>
@@ -539,7 +539,7 @@ export function PresetLibraryModal({
             <form onSubmit={handleSave} className="space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                 <div className="sm:col-span-5 space-y-1">
-                  <label className="text-[10px] font-mono-tabular uppercase text-[#8b96a8]">
+                  <label className="text-[10px] font-mono-tabular uppercase text-[#9e8e80]">
                     Preset Name
                   </label>
                   <input
@@ -548,17 +548,17 @@ export function PresetLibraryModal({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Ladysmith 3-Step Routing Rack"
-                    className="w-full bg-black border border-[#e8ecf4]/20 px-3 py-2 text-xs text-[#e8ecf4] focus:border-[#ff6b35] focus:outline-none"
+                    className="w-full bg-black border border-[#fdfaf6]/20 px-3 py-2 text-xs text-[#fdfaf6] focus:border-[#e8863c] focus:outline-none"
                   />
                 </div>
                 <div className="sm:col-span-3 space-y-1">
-                  <label className="text-[10px] font-mono-tabular uppercase text-[#8b96a8]">
+                  <label className="text-[10px] font-mono-tabular uppercase text-[#9e8e80]">
                     Category
                   </label>
                   <select
                     value={saveCat}
                     onChange={(e) => setSaveCat(e.target.value as PresetItem["category"])}
-                    className="w-full bg-black border border-[#e8ecf4]/20 px-2.5 py-2 text-xs text-[#e8ecf4]"
+                    className="w-full bg-black border border-[#fdfaf6]/20 px-2.5 py-2 text-xs text-[#fdfaf6]"
                   >
                     {CATEGORIES.filter((c) => c !== "All").map((c) => (
                       <option key={c} value={c}>
@@ -568,40 +568,40 @@ export function PresetLibraryModal({
                   </select>
                 </div>
                 <div className="sm:col-span-4 space-y-1">
-                  <label className="text-[10px] font-mono-tabular uppercase text-[#8b96a8]">
+                  <label className="text-[10px] font-mono-tabular uppercase text-[#9e8e80]">
                     Target DAW / Plugin Host
                   </label>
                   <input
                     type="text"
                     value={targetPlugin}
                     onChange={(e) => setTargetPlugin(e.target.value)}
-                    className="w-full bg-black border border-[#e8ecf4]/20 px-3 py-2 text-xs text-[#e8ecf4]"
+                    className="w-full bg-black border border-[#fdfaf6]/20 px-3 py-2 text-xs text-[#fdfaf6]"
                   />
                 </div>
                 <div className="sm:col-span-3 space-y-1">
-                  <label className="text-[10px] font-mono-tabular uppercase text-[#8b96a8]">
+                  <label className="text-[10px] font-mono-tabular uppercase text-[#9e8e80]">
                     Genre
                   </label>
                   <input
                     type="text"
                     value={genre}
                     onChange={(e) => setGenre(e.target.value)}
-                    className="w-full bg-black border border-[#e8ecf4]/20 px-3 py-2 text-xs text-[#e8ecf4]"
+                    className="w-full bg-black border border-[#fdfaf6]/20 px-3 py-2 text-xs text-[#fdfaf6]"
                   />
                 </div>
                 <div className="sm:col-span-3 space-y-1">
-                  <label className="text-[10px] font-mono-tabular uppercase text-[#8b96a8]">
+                  <label className="text-[10px] font-mono-tabular uppercase text-[#9e8e80]">
                     Key
                   </label>
                   <input
                     type="text"
                     value={musicalKey}
                     onChange={(e) => setMusicalKey(e.target.value)}
-                    className="w-full bg-black border border-[#e8ecf4]/20 px-3 py-2 text-xs text-[#e8ecf4]"
+                    className="w-full bg-black border border-[#fdfaf6]/20 px-3 py-2 text-xs text-[#fdfaf6]"
                   />
                 </div>
                 <div className="sm:col-span-3 space-y-1">
-                  <label className="text-[10px] font-mono-tabular uppercase text-[#8b96a8]">
+                  <label className="text-[10px] font-mono-tabular uppercase text-[#9e8e80]">
                     BPM
                   </label>
                   <input
@@ -610,11 +610,11 @@ export function PresetLibraryModal({
                     max={220}
                     value={saveBpm}
                     onChange={(e) => setSaveBpm(Number(e.target.value))}
-                    className="w-full bg-black border border-[#e8ecf4]/20 px-3 py-2 text-xs font-mono-tabular text-[#e8ecf4]"
+                    className="w-full bg-black border border-[#fdfaf6]/20 px-3 py-2 text-xs font-mono-tabular text-[#fdfaf6]"
                   />
                 </div>
                 <div className="sm:col-span-3 space-y-1">
-                  <label className="text-[10px] font-mono-tabular uppercase text-[#8b96a8]">
+                  <label className="text-[10px] font-mono-tabular uppercase text-[#9e8e80]">
                     Swing (%)
                   </label>
                   <input
@@ -623,23 +623,23 @@ export function PresetLibraryModal({
                     max={65}
                     value={saveSwing}
                     onChange={(e) => setSaveSwing(Number(e.target.value))}
-                    className="w-full bg-black border border-[#e8ecf4]/20 px-3 py-2 text-xs font-mono-tabular text-[#e8ecf4]"
+                    className="w-full bg-black border border-[#fdfaf6]/20 px-3 py-2 text-xs font-mono-tabular text-[#fdfaf6]"
                   />
                 </div>
               </div>
 
               {/* Channel Routing Editor */}
-              <div className="space-y-2 border-t border-[#e8ecf4]/15 pt-4">
-                <p className="text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#ff6b35]">
+              <div className="space-y-2 border-t border-[#fdfaf6]/15 pt-4">
+                <p className="text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#e8863c]">
                   Channel Routing Matrix
                 </p>
                 <div className="space-y-2">
                   {routing.map((row, idx) => (
                     <div
                       key={row.id}
-                      className="grid grid-cols-12 gap-2 items-center bg-black border border-[#e8ecf4]/15 p-2.5 text-xs"
+                      className="grid grid-cols-12 gap-2 items-center bg-black border border-[#fdfaf6]/15 p-2.5 text-xs"
                     >
-                      <span className="col-span-3 font-semibold text-[#e8ecf4] truncate">
+                      <span className="col-span-3 font-semibold text-[#fdfaf6] truncate">
                         {row.name}
                       </span>
                       <input
@@ -651,9 +651,9 @@ export function PresetLibraryModal({
                           )
                         }
                         aria-label={`${row.name} device`}
-                        className="col-span-3 bg-[#12151b] border border-[#e8ecf4]/15 px-2 py-1 text-[11px] text-[#a9b3c4]"
+                        className="col-span-3 bg-[#1e1813] border border-[#fdfaf6]/15 px-2 py-1 text-[11px] text-[#b8a89b]"
                       />
-                      <label className="col-span-2 flex items-center gap-1 text-[10px] font-mono-tabular text-[#8b96a8]">
+                      <label className="col-span-2 flex items-center gap-1 text-[10px] font-mono-tabular text-[#9e8e80]">
                         CH
                         <input
                           type="number"
@@ -667,7 +667,7 @@ export function PresetLibraryModal({
                               )
                             )
                           }
-                          className="w-full bg-[#12151b] border border-[#e8ecf4]/15 px-1.5 py-1 text-[11px] text-[#e8ecf4]"
+                          className="w-full bg-[#1e1813] border border-[#fdfaf6]/15 px-1.5 py-1 text-[11px] text-[#fdfaf6]"
                         />
                       </label>
                       <select
@@ -685,7 +685,7 @@ export function PresetLibraryModal({
                           )
                         }
                         aria-label={`${row.name} send bus`}
-                        className="col-span-2 bg-[#12151b] border border-[#e8ecf4]/15 px-1.5 py-1 text-[10px] font-mono-tabular text-[#e8ecf4]"
+                        className="col-span-2 bg-[#1e1813] border border-[#fdfaf6]/15 px-1.5 py-1 text-[10px] font-mono-tabular text-[#fdfaf6]"
                       >
                         {SEND_BUSES.map((b) => (
                           <option key={b} value={b}>
@@ -703,8 +703,8 @@ export function PresetLibraryModal({
                           }
                           className={`h-6 w-6 border text-[10px] font-bold cursor-pointer ${
                             row.muted
-                              ? "bg-[#8e2b18] border-[#8e2b18] text-[#e8ecf4]"
-                              : "bg-[#12151b] border-[#e8ecf4]/20 text-[#8b96a8]"
+                              ? "bg-[#8e2b18] border-[#8e2b18] text-[#fdfaf6]"
+                              : "bg-[#1e1813] border-[#fdfaf6]/20 text-[#9e8e80]"
                           }`}
                         >
                           M
@@ -718,8 +718,8 @@ export function PresetLibraryModal({
                           }
                           className={`h-6 w-6 border text-[10px] font-bold cursor-pointer ${
                             row.solo
-                              ? "bg-[#00f2a1] border-[#00f2a1] text-[#0c0d10]"
-                              : "bg-[#12151b] border-[#e8ecf4]/20 text-[#8b96a8]"
+                              ? "bg-[#c9f34a] border-[#c9f34a] text-[#15110d]"
+                              : "bg-[#1e1813] border-[#fdfaf6]/20 text-[#9e8e80]"
                           }`}
                         >
                           S
@@ -731,15 +731,15 @@ export function PresetLibraryModal({
               </div>
 
               {/* VST Configuration Rack */}
-              <div className="space-y-2 border-t border-[#e8ecf4]/15 pt-4">
-                <p className="text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#ff6b35]">
+              <div className="space-y-2 border-t border-[#fdfaf6]/15 pt-4">
+                <p className="text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#e8863c]">
                   VST & Effect Chain Configuration
                 </p>
                 <div className="space-y-1.5">
                   {vsts.map((v, idx) => (
                     <div
                       key={v.id}
-                      className="flex flex-wrap items-center justify-between gap-2 bg-black border border-[#e8ecf4]/15 px-3 py-2 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-2 bg-black border border-[#fdfaf6]/15 px-3 py-2 text-xs"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <button
@@ -754,24 +754,24 @@ export function PresetLibraryModal({
                           aria-label={v.active ? `Bypass ${v.name}` : `Enable ${v.name}`}
                           className={`h-6 w-6 border flex items-center justify-center cursor-pointer ${
                             v.active
-                              ? "border-[#00f2a1]/60 text-[#00f2a1]"
-                              : "border-[#e8ecf4]/20 text-[#8b96a8]"
+                              ? "border-[#c9f34a]/60 text-[#c9f34a]"
+                              : "border-[#fdfaf6]/20 text-[#9e8e80]"
                           }`}
                         >
                           <Power size={11} />
                         </button>
-                        <span className="text-[10px] font-mono-tabular uppercase text-[#8b96a8] w-12 shrink-0">
+                        <span className="text-[10px] font-mono-tabular uppercase text-[#9e8e80] w-12 shrink-0">
                           {v.type}
                         </span>
                         <span
                           className={`font-semibold truncate ${
-                            v.active ? "text-[#e8ecf4]" : "text-[#8b96a8] line-through"
+                            v.active ? "text-[#fdfaf6]" : "text-[#9e8e80] line-through"
                           }`}
                         >
                           {v.name}
                         </span>
                         {v.preset && (
-                          <span className="text-[10px] text-[#a9b3c4] hidden sm:inline truncate">
+                          <span className="text-[10px] text-[#b8a89b] hidden sm:inline truncate">
                             · {v.preset}
                           </span>
                         )}
@@ -779,7 +779,7 @@ export function PresetLibraryModal({
                       <button
                         type="button"
                         onClick={() => setVsts((prev) => prev.filter((_, i) => i !== idx))}
-                        className="text-[#8b96a8] hover:text-[#e8ecf4] cursor-pointer"
+                        className="text-[#9e8e80] hover:text-[#fdfaf6] cursor-pointer"
                         aria-label={`Remove ${v.name}`}
                       >
                         <Trash2 size={13} />
@@ -791,7 +791,7 @@ export function PresetLibraryModal({
                   <select
                     value={newVstType}
                     onChange={(e) => setNewVstType(e.target.value as VstPluginSlot["type"])}
-                    className="bg-black border border-[#e8ecf4]/20 px-2 py-1.5 text-xs text-[#e8ecf4]"
+                    className="bg-black border border-[#fdfaf6]/20 px-2 py-1.5 text-xs text-[#fdfaf6]"
                   >
                     <option value="EQ">EQ</option>
                     <option value="Comp">Comp</option>
@@ -807,19 +807,19 @@ export function PresetLibraryModal({
                     value={newVstName}
                     onChange={(e) => setNewVstName(e.target.value)}
                     placeholder="Plugin name (e.g. FabFilter Pro-Q 3)"
-                    className="flex-1 min-w-[160px] bg-black border border-[#e8ecf4]/20 px-2.5 py-1.5 text-xs text-[#e8ecf4]"
+                    className="flex-1 min-w-[160px] bg-black border border-[#fdfaf6]/20 px-2.5 py-1.5 text-xs text-[#fdfaf6]"
                   />
                   <input
                     type="text"
                     value={newVstPreset}
                     onChange={(e) => setNewVstPreset(e.target.value)}
                     placeholder="Preset / note"
-                    className="w-44 bg-black border border-[#e8ecf4]/20 px-2.5 py-1.5 text-xs text-[#e8ecf4]"
+                    className="w-44 bg-black border border-[#fdfaf6]/20 px-2.5 py-1.5 text-xs text-[#fdfaf6]"
                   />
                   <button
                     type="button"
                     onClick={handleAddVst}
-                    className="px-3 py-1.5 border border-[#e8ecf4]/25 bg-[#0c0d10] text-[10px] font-mono-tabular uppercase text-[#e8ecf4] hover:border-[#ff6b35] inline-flex items-center gap-1 cursor-pointer"
+                    className="px-3 py-1.5 border border-[#fdfaf6]/25 bg-[#15110d] text-[10px] font-mono-tabular uppercase text-[#fdfaf6] hover:border-[#e8863c] inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Plus size={12} />
                     Add VST
@@ -828,7 +828,7 @@ export function PresetLibraryModal({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-mono-tabular uppercase text-[#8b96a8]">
+                <label className="text-[10px] font-mono-tabular uppercase text-[#9e8e80]">
                   Notes
                 </label>
                 <input
@@ -836,21 +836,21 @@ export function PresetLibraryModal({
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Optional recall notes (e.g. Sidechain log drum -2.5 dB from kick)"
-                  className="w-full bg-black border border-[#e8ecf4]/20 px-3 py-2 text-xs text-[#e8ecf4]"
+                  className="w-full bg-black border border-[#fdfaf6]/20 px-3 py-2 text-xs text-[#fdfaf6]"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#e8ecf4]/15">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#fdfaf6]/15">
                 <button
                   type="button"
                   onClick={() => setTab("browse")}
-                  className="px-4 py-2 border border-[#e8ecf4]/20 text-xs font-mono-tabular uppercase text-[#a9b3c4] hover:text-[#e8ecf4] cursor-pointer"
+                  className="px-4 py-2 border border-[#fdfaf6]/20 text-xs font-mono-tabular uppercase text-[#b8a89b] hover:text-[#fdfaf6] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#ff6b35] text-[#0c0d10] hover:bg-[#ff804f] text-xs font-bold font-mono-tabular uppercase tracking-wider cursor-pointer"
+                  className="px-5 py-2 bg-[#e8863c] text-[#15110d] hover:bg-[#f0954e] text-xs font-bold font-mono-tabular uppercase tracking-wider cursor-pointer"
                 >
                   Save Preset Config
                 </button>
