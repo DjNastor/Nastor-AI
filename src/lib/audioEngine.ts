@@ -307,14 +307,41 @@ class NastorAudioEngine {
 }
 
 /* ============================================================================
- * Standard MIDI File (Format 0) Binary Exporter
+ * Standard MIDI File (Format 0 & Format 1) Binary Exporter
  * ============================================================================ */
+interface MidiEvent {
+  tick: number;
+  status: number;
+  data1: number;
+  data2: number;
+}
+
+export interface PatternMidiExportOptions {
+  swing?: number;
+  bars?: 1 | 2 | 4;
+  arrangeAB?: boolean;
+  format?: 0 | 1;
+  channelFilterId?: ChannelId;
+  includeMuted?: boolean;
+}
+
+export interface NotesMidiExportOptions {
+  swing?: number;
+  bars?: 1 | 2 | 4;
+  trackName?: string;
+  midiChannel?: number;
+}
+
+const PPQ = 480;
+const STEP_TICKS = 120; // 16th note at 480 PPQ
+
 function writeVarLen(val: number): number[] {
-  let buffer = val & 0x7f;
+  let v = Math.max(0, Math.round(val));
+  let buffer = v & 0x7f;
   const out: number[] = [];
-  while ((val >>= 7)) {
+  while ((v >>= 7)) {
     buffer <<= 8;
-    buffer |= (val & 0x7f) | 0x80;
+    buffer |= (v & 0x7f) | 0x80;
   }
   while (true) {
     out.push(buffer & 0xff);
@@ -324,89 +351,231 @@ function writeVarLen(val: number): number[] {
   return out;
 }
 
-function buildMidiBlob(
-  bpm: number,
-  events: Array<{ tick: number; status: number; data1: number; data2: number }>
-): Blob {
-  const ppq = 480;
-  const mpqn = Math.round(60_000_000 / Math.max(60, Math.min(200, bpm)));
+function encodeAsciiMetaText(metaType: number, text: string): number[] {
+  const clean = text.replace(/[^\x20-\x7e]/g, "").slice(0, 64) || "Track";
+  const bytes = Array.from(clean).map((c) => c.charCodeAt(0));
+  return [0x00, 0xff, metaType, ...writeVarLen(bytes.length), ...bytes];
+}
 
+function buildTrackChunk(bytes: number[]): number[] {
+  const len = bytes.length;
+  return [
+    0x4d, 0x54, 0x72, 0x6b, // MTrk
+    (len >> 24) & 0xff,
+    (len >> 16) & 0xff,
+    (len >> 8) & 0xff,
+    len & 0xff,
+    ...bytes,
+  ];
+}
+
+function buildTempoAndTimeSigBytes(bpm: number): number[] {
+  const mpqn = Math.round(60_000_000 / Math.max(60, Math.min(200, bpm)));
+  return [
+    // Time signature 4/4, 24 MIDI clocks/metronome tick, 8 32nd-notes/quarter
+    0x00, 0xff, 0x58, 0x04, 0x04, 0x02, 0x18, 0x08,
+    // Set Tempo
+    0x00, 0xff, 0x51, 0x03, (mpqn >> 16) & 0xff, (mpqn >> 8) & 0xff, mpqn & 0xff,
+  ];
+}
+
+function serializeEventsTrack(
+  events: MidiEvent[],
+  trackName: string,
+  includeTempo: boolean,
+  bpm: number
+): number[] {
   const sorted = [...events].sort((a, b) => a.tick - b.tick || a.status - b.status);
   const trackBytes: number[] = [];
 
-  // Set tempo meta event at tick 0
-  trackBytes.push(0x00, 0xff, 0x51, 0x03, (mpqn >> 16) & 0xff, (mpqn >> 8) & 0xff, mpqn & 0xff);
+  trackBytes.push(...encodeAsciiMetaText(0x03, trackName));
+  if (includeTempo) {
+    trackBytes.push(...buildTempoAndTimeSigBytes(bpm));
+  }
 
   let lastTick = 0;
   for (const ev of sorted) {
-    const delta = Math.max(0, ev.tick - lastTick);
-    lastTick = ev.tick;
+    const tick = Math.max(0, Math.round(ev.tick));
+    const delta = Math.max(0, tick - lastTick);
+    lastTick = tick;
     trackBytes.push(...writeVarLen(delta), ev.status, ev.data1 & 0x7f, ev.data2 & 0x7f);
   }
   // End of track
   trackBytes.push(0x00, 0xff, 0x2f, 0x00);
+  return buildTrackChunk(trackBytes);
+}
 
+function buildMidiBlob(
+  bpm: number,
+  events: MidiEvent[],
+  trackName = "Nastor Studio Track"
+): Blob {
   const header = [
     0x4d, 0x54, 0x68, 0x64, // MThd
     0x00, 0x00, 0x00, 0x06, // length 6
-    0x00, 0x00,             // format 0
+    0x00, 0x00,             // format 0 (single track)
     0x00, 0x01,             // 1 track
-    (ppq >> 8) & 0xff, ppq & 0xff,
+    (PPQ >> 8) & 0xff, PPQ & 0xff,
   ];
-  const len = trackBytes.length;
-  const trkHeader = [
-    0x4d, 0x54, 0x72, 0x6b, // MTrk
-    (len >> 24) & 0xff, (len >> 16) & 0xff, (len >> 8) & 0xff, len & 0xff,
-  ];
-
-  return new Blob([new Uint8Array([...header, ...trkHeader, ...trackBytes])], {
+  const chunk = serializeEventsTrack(events, trackName, true, bpm);
+  return new Blob([new Uint8Array([...header, ...chunk])], {
     type: "audio/midi",
   });
+}
+
+function buildMultiTrackMidiBlob(
+  bpm: number,
+  tracks: Array<{ name: string; events: MidiEvent[] }>,
+  conductorName = "Nastor AI Studio Tempo"
+): Blob {
+  const tempoBytes: number[] = [
+    ...encodeAsciiMetaText(0x03, conductorName),
+    ...buildTempoAndTimeSigBytes(bpm),
+    0x00, 0xff, 0x2f, 0x00,
+  ];
+  const chunks: number[][] = [buildTrackChunk(tempoBytes)];
+  for (const tr of tracks) {
+    chunks.push(serializeEventsTrack(tr.events, tr.name, false, bpm));
+  }
+  const trackCount = chunks.length;
+  const header = [
+    0x4d, 0x54, 0x68, 0x64, // MThd
+    0x00, 0x00, 0x00, 0x06, // length 6
+    0x00, 0x01,             // format 1 (multi-track)
+    (trackCount >> 8) & 0xff, trackCount & 0xff,
+    (PPQ >> 8) & 0xff, PPQ & 0xff,
+  ];
+  return new Blob([new Uint8Array([...header, ...chunks.flat()])], {
+    type: "audio/midi",
+  });
+}
+
+function swingOffsetTicks(stepInBar: number, swingPct = 0): number {
+  if (swingPct <= 0 || stepInBar % 2 === 0) return 0;
+  return Math.round((Math.max(0, Math.min(65, swingPct)) / 100) * 0.24 * STEP_TICKS);
 }
 
 export function exportPatternToMidiBlob(
   bpm: number,
   channels: PatternChannel[],
-  activeSlot: "A" | "B"
+  activeSlot: "A" | "B",
+  options: PatternMidiExportOptions = {}
 ): Blob {
-  const noteMap: Record<ChannelId, number> = {
-    kick: 36,    // C1 Kick
-    shaker: 42,  // F#1 Closed Hat / Shaker
-    logdrum: 38, // D1 Snare / Log Drum
-    vocal: 60,   // C3 Vocal Chop
-  };
-  const stepTicks = 120; // 16th note at 480 PPQ
-  const events: Array<{ tick: number; status: number; data1: number; data2: number }> = [];
+  const {
+    swing = 0,
+    bars = 1,
+    arrangeAB = false,
+    format = 1,
+    channelFilterId,
+    includeMuted = false,
+  } = options;
 
-  for (const ch of channels) {
-    const steps = activeSlot === "A" ? ch.stepsA : ch.stepsB;
-    const midiNote = noteMap[ch.id] ?? 36;
-    const channelByte = ch.id === "logdrum" || ch.id === "vocal" ? 0 : 9; // GM drum ch 10 for perc
-    steps.forEach((vel, idx) => {
-      if (vel <= 0) return;
-      const tick = idx * stepTicks;
-      const vByte = Math.max(20, Math.min(127, Math.round(vel * ch.gain * 127)));
-      events.push({ tick, status: 0x90 | channelByte, data1: midiNote, data2: vByte });
-      events.push({ tick: tick + Math.round(stepTicks * 0.8), status: 0x80 | channelByte, data1: midiNote, data2: 0 });
-    });
+  const logDrumNotes = [45, 43, 48, 40]; // A2, G2, C3, E2 matching synthesis phrasing
+  const noteMap: Record<ChannelId, number> = {
+    kick: 36,    // C3 / C1 GM Bass Drum
+    shaker: 42,  // F#3 / F#1 Closed Hat / Shaker
+    logdrum: 45, // A2 Log Drum anchor
+    vocal: 60,   // C5 / C3 Vocal Chop
+  };
+
+  const anySolo = channels.some((c) => c.solo);
+  const selectedChannels = channels.filter((ch) => {
+    if (channelFilterId) return ch.id === channelFilterId;
+    if (includeMuted) return true;
+    return anySolo ? ch.solo : !ch.muted;
+  });
+
+  const activeList = selectedChannels.length > 0 ? selectedChannels : channels;
+  const totalBars = arrangeAB && bars === 1 ? 2 : bars;
+
+  const buildChannelEvents = (ch: PatternChannel, forceMidiChannel?: number): MidiEvent[] => {
+    const events: MidiEvent[] = [];
+    const chByte =
+      forceMidiChannel !== undefined
+        ? forceMidiChannel & 0x0f
+        : ch.id === "logdrum" || ch.id === "vocal"
+        ? 0
+        : 9;
+
+    for (let bar = 0; bar < totalBars; bar++) {
+      const useB = arrangeAB ? bar % 2 === 1 : activeSlot === "B";
+      const steps = useB ? ch.stepsB : ch.stepsA;
+      const barBaseTick = bar * 16 * STEP_TICKS;
+
+      steps.forEach((vel, idx) => {
+        if (vel <= 0) return;
+        const midiNote =
+          ch.id === "logdrum"
+            ? logDrumNotes[Math.floor(idx / 4) % logDrumNotes.length]
+            : noteMap[ch.id] ?? 36;
+        const start = barBaseTick + idx * STEP_TICKS + swingOffsetTicks(idx, swing);
+        const duration = ch.id === "vocal" ? Math.round(STEP_TICKS * 1.6) : Math.round(STEP_TICKS * 0.8);
+        const vByte = Math.max(20, Math.min(127, Math.round(vel * ch.gain * 127)));
+        events.push({ tick: start, status: 0x90 | chByte, data1: midiNote, data2: vByte });
+        events.push({ tick: start + duration, status: 0x80 | chByte, data1: midiNote, data2: 0 });
+      });
+    }
+    return events;
+  };
+
+  if (channelFilterId || format === 0) {
+    const merged = activeList.flatMap((ch) =>
+      buildChannelEvents(ch, channelFilterId ? 0 : undefined)
+    );
+    const label = channelFilterId
+      ? `${activeList[0]?.name ?? channelFilterId} — ${bpm} BPM`
+      : `Nastor Pattern ${arrangeAB ? "A+B" : activeSlot} — ${bpm} BPM`;
+    return buildMidiBlob(bpm, merged, label);
   }
-  return buildMidiBlob(bpm, events);
+
+  const tracks = activeList.map((ch) => ({
+    name: `${ch.name} (${ch.device})`,
+    events: buildChannelEvents(ch),
+  }));
+  return buildMultiTrackMidiBlob(
+    bpm,
+    tracks,
+    `Nastor Pattern ${arrangeAB ? "A+B" : activeSlot} — ${bpm} BPM`
+  );
 }
 
 export function exportNotesToMidiBlob(
   bpm: number,
-  notes: Array<{ midi: number; step: number; lengthSteps?: number; velocity: number }>
+  notes: Array<{ midi: number; step: number; lengthSteps?: number; velocity: number }>,
+  options: NotesMidiExportOptions = {}
 ): Blob {
-  const stepTicks = 120;
-  const events: Array<{ tick: number; status: number; data1: number; data2: number }> = [];
-  for (const n of notes) {
-    const start = n.step * stepTicks;
-    const end = start + Math.max(1, n.lengthSteps ?? 1) * stepTicks - 10;
-    const vel = Math.max(20, Math.min(127, Math.round(n.velocity * 127)));
-    events.push({ tick: start, status: 0x90, data1: n.midi, data2: vel });
-    events.push({ tick: end, status: 0x80, data1: n.midi, data2: 0 });
+  const {
+    swing = 0,
+    bars = 1,
+    trackName = `Nastor Piano Roll — ${bpm} BPM`,
+    midiChannel = 0,
+  } = options;
+  const chByte = midiChannel & 0x0f;
+  const events: MidiEvent[] = [];
+
+  for (let bar = 0; bar < bars; bar++) {
+    const barBaseTick = bar * 16 * STEP_TICKS;
+    for (const n of notes) {
+      const start = barBaseTick + n.step * STEP_TICKS + swingOffsetTicks(n.step, swing);
+      const lenSteps = Math.max(1, n.lengthSteps ?? 1);
+      const end = start + lenSteps * STEP_TICKS - 10;
+      const vel = Math.max(20, Math.min(127, Math.round(n.velocity * 127)));
+      events.push({ tick: start, status: 0x90 | chByte, data1: n.midi, data2: vel });
+      events.push({ tick: Math.max(start + 20, end), status: 0x80 | chByte, data1: n.midi, data2: 0 });
+    }
   }
-  return buildMidiBlob(bpm, events);
+  return buildMidiBlob(bpm, events, trackName);
+}
+
+export function triggerBlobDownload(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
 function encodeAudioBufferToWav(buffer: AudioBuffer): Blob {

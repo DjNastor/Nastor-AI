@@ -43,6 +43,8 @@ import {
   generateBridgeServerScript,
   generateStartBatchScript,
   generateStartupInstallerScript,
+  generateUnixEasyInstallerSh,
+  generateWindowsEasyInstallerBat,
   pingLocalBridge,
   requestLaunchFlStudio,
   triggerTextDownload,
@@ -1532,15 +1534,64 @@ export function FLBridgeView({ onAskCopilot }: { onAskCopilot: (prompt: string) 
         <section className="lg:col-span-5 studio-surface p-6 space-y-4">
           <div>
             <p className="text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#c9f34a]">
-              Permanent PC Setup Kit
+              1-Click Computer Easy Setup
             </p>
             <h2 className="font-display text-lg font-bold uppercase text-[#fdfaf6]">
-              Auto-start bridge with Windows
+              Install Desktop App & FL Bridge
             </h2>
           </div>
 
           <p className="text-xs text-[#b8a89b] leading-relaxed">
-            Save these 3 small files into one folder on your PC (for example <span className="font-mono-tabular text-[#fdfaf6]">D:\NastorBridge\</span>). They use Node.js (zero extra packages) and stay bound strictly to <span className="font-mono-tabular text-[#fdfaf6]">127.0.0.1:47200</span>.
+            Run one file to install <span className="font-mono-tabular text-[#fdfaf6]">Nastor AI Studio</span> on your Desktop &amp; Start Menu, configure the local FL Studio Bridge on <span className="font-mono-tabular text-[#fdfaf6]">127.0.0.1:47200</span>, and enable auto-start.
+          </p>
+
+          <div className="space-y-2 pb-2 border-b border-[#fdfaf6]/12">
+            <button
+              type="button"
+              onClick={() => {
+                const appUrl = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
+                triggerTextDownload(
+                  "Nastor-AI-Studio-Easy-Setup.bat",
+                  generateWindowsEasyInstallerBat({
+                    appUrl,
+                    flPath: flFolderNote,
+                    flExe: flExePath,
+                    samplePath: sampleFolderNote,
+                  }),
+                  "application/x-bat;charset=utf-8"
+                );
+                setBridgeMsg("Downloaded Nastor-AI-Studio-Easy-Setup.bat — double-click it to install on Windows.");
+              }}
+              className="w-full px-3.5 py-2.5 bg-[#e8863c] text-[#15110d] hover:bg-[#f0954e] text-xs font-mono-tabular font-bold flex items-center justify-between cursor-pointer"
+            >
+              <span>Download Easy Windows Installer (.bat)</span>
+              <Download size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const appUrl = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
+                triggerTextDownload(
+                  "Nastor-AI-Studio-Setup.sh",
+                  generateUnixEasyInstallerSh({
+                    appUrl,
+                    flPath: flFolderNote,
+                    flExe: flExePath,
+                    samplePath: sampleFolderNote,
+                  }),
+                  "text/x-shellscript;charset=utf-8"
+                );
+                setBridgeMsg("Downloaded Nastor-AI-Studio-Setup.sh for macOS / Linux.");
+              }}
+              className="w-full px-3.5 py-2 bg-[#15110d] border border-[#fdfaf6]/25 hover:border-[#e8863c] text-xs font-mono-tabular text-[#fdfaf6] flex items-center justify-between cursor-pointer"
+            >
+              <span>macOS / Linux Easy Installer (.sh)</span>
+              <Download size={13} className="text-[#c87a32]" />
+            </button>
+          </div>
+
+          <p className="text-[10.5px] font-mono-tabular uppercase tracking-wider text-[#9e8e80]">
+            Or manual 3-file Windows Bridge kit:
           </p>
 
           <div className="space-y-2">
@@ -1549,7 +1600,12 @@ export function FLBridgeView({ onAskCopilot }: { onAskCopilot: (prompt: string) 
               onClick={() =>
                 triggerTextDownload(
                   "nastor-bridge-server.mjs",
-                  generateBridgeServerScript(flFolderNote, flExePath, sampleFolderNote),
+                  generateBridgeServerScript(
+                    flFolderNote,
+                    flExePath,
+                    sampleFolderNote,
+                    typeof window !== "undefined" ? window.location.origin : undefined
+                  ),
                   "application/javascript;charset=utf-8"
                 )
               }
@@ -1584,9 +1640,9 @@ export function FLBridgeView({ onAskCopilot }: { onAskCopilot: (prompt: string) 
           </div>
 
           <ol className="text-[11px] text-[#b8a89b] space-y-1.5 border-t border-[#fdfaf6]/12 pt-3 list-decimal list-inside">
-            <li>Put all 3 files in the same folder on Windows (requires Node.js 18+).</li>
-            <li>Double-click <strong className="text-[#fdfaf6]">start-nastor-bridge.bat</strong>, then click <strong className="text-[#fdfaf6]">Test Local Bridge</strong> above.</li>
-            <li>Right-click <strong className="text-[#fdfaf6]">install-permanent-bridge.ps1</strong> &rarr; Run with PowerShell so it starts automatically at login.</li>
+            <li>For fastest setup, just double-click <strong className="text-[#fdfaf6]">Nastor-AI-Studio-Easy-Setup.bat</strong> (requires Node.js 18+ or Windows winget).</li>
+            <li>Or place the 3 manual files in one folder and run <strong className="text-[#fdfaf6]">start-nastor-bridge.bat</strong>.</li>
+            <li>Click <strong className="text-[#fdfaf6]">Test Local Bridge</strong> above to verify live connection.</li>
           </ol>
 
           <button
@@ -1683,6 +1739,7 @@ export function SettingsView({
   onLogout,
   onRequestConfirm,
   cloudSignedIn,
+  onOpenInstallModal,
 }: {
   profile: SoundProfile;
   onSaveProfile: (p: SoundProfile) => Promise<void> | void;
@@ -1696,6 +1753,7 @@ export function SettingsView({
   onLogout: () => void;
   onRequestConfirm: (req: ConfirmRequest) => void;
   cloudSignedIn: boolean;
+  onOpenInstallModal?: () => void;
 }) {
   const [draft, setDraft] = useState<SoundProfile>(profile);
   const [pubDraft, setPubDraft] = useState<PublishingInfo>(publishingInfo);
@@ -2077,6 +2135,16 @@ export function SettingsView({
               </span>
             </div>
           </div>
+          {onOpenInstallModal && (
+            <button
+              type="button"
+              onClick={onOpenInstallModal}
+              className="w-full py-2 px-3.5 rounded-[4px] bg-[#271f19] border border-[#e8863c]/40 hover:border-[#e8863c] text-xs font-mono-tabular text-[#fdfaf6] inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Download size={13} className="text-[#e8863c]" />
+              Open Desktop &amp; Offline Installer
+            </button>
+          )}
         </section>
       </div>
 

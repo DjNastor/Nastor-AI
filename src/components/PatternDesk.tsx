@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Play, Square, Download, Sparkles, RotateCcw, Loader2 } from "lucide-react";
 import { PatternChannel } from "../types/studio";
 import { computePatternStats } from "../data/studioData";
-import { audioEngine, exportPatternToMidiBlob } from "../lib/audioEngine";
+import { audioEngine, exportPatternToMidiBlob, triggerBlobDownload } from "../lib/audioEngine";
 
 interface PatternDeskProps {
   bpm: number;
@@ -41,6 +41,9 @@ export function PatternDesk({
 }: PatternDeskProps) {
   const [selectedChannelId, setSelectedChannelId] = useState(channels[1]?.id ?? channels[0].id);
   const [bouncing, setBouncing] = useState(false);
+  const [midiScope, setMidiScope] = useState<"1" | "2" | "4" | "AB">("2");
+  const [midiFormat, setMidiFormat] = useState<0 | 1>(1);
+  const [midiExportNote, setMidiExportNote] = useState<string | null>(null);
   const [aiBeatPrompt, setAiBeatPrompt] = useState("");
   const [aiBeatGenre, setAiBeatGenre] = useState("Afro House");
   const [aiBeatLoading, setAiBeatLoading] = useState(false);
@@ -80,13 +83,39 @@ export function PatternDesk({
   };
 
   const handleExportMidi = () => {
-    const blob = exportPatternToMidiBlob(bpm, channels, activeSlot);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `nastor-${activePreset.toLowerCase().replace(/\s+/g, "-")}-${bpm}bpm-slot${activeSlot}.mid`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const arrangeAB = midiScope === "AB";
+    const bars: 1 | 2 | 4 = midiScope === "4" ? 4 : midiScope === "2" || arrangeAB ? 2 : 1;
+    const blob = exportPatternToMidiBlob(bpm, channels, activeSlot, {
+      swing,
+      bars,
+      arrangeAB,
+      format: midiFormat,
+    });
+    const slug = activePreset.toLowerCase().replace(/\s+/g, "-");
+    const slotTag = arrangeAB ? "AB" : `slot${activeSlot}`;
+    const filename = `nastor-${slug}-${bpm}bpm-${slotTag}-${bars}bars.mid`;
+    triggerBlobDownload(blob, filename);
+    setMidiExportNote(
+      `Exported ${filename} (${midiFormat === 1 ? "multi-track" : "merged"}, ${swing}% swing)`
+    );
+    window.setTimeout(() => setMidiExportNote(null), 4000);
+  };
+
+  const handleExportLaneMidi = () => {
+    const arrangeAB = midiScope === "AB";
+    const bars: 1 | 2 | 4 = midiScope === "4" ? 4 : midiScope === "2" || arrangeAB ? 2 : 1;
+    const blob = exportPatternToMidiBlob(bpm, channels, activeSlot, {
+      swing,
+      bars,
+      arrangeAB,
+      format: 0,
+      channelFilterId: selectedChannel.id,
+    });
+    const laneSlug = selectedChannel.name.toLowerCase().replace(/\s+/g, "-");
+    const filename = `nastor-${laneSlug}-${bpm}bpm-${bars}bars.mid`;
+    triggerBlobDownload(blob, filename);
+    setMidiExportNote(`Exported ${selectedChannel.name} lane (${filename})`);
+    window.setTimeout(() => setMidiExportNote(null), 4000);
   };
 
   const getSteps = (ch: PatternChannel) => (activeSlot === "A" ? ch.stepsA : ch.stepsB);
@@ -186,12 +215,8 @@ export function PatternDesk({
     setBouncing(true);
     try {
       const blob = await audioEngine.renderPatternToWavBlob(bpm, swing, channels, activeSlot, 2);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `nastor-${activePreset.toLowerCase().replace(/\s+/g, "-")}-${bpm}bpm-slot${activeSlot}.wav`;
-      a.click();
-      URL.revokeObjectURL(url);
+      const filename = `nastor-${activePreset.toLowerCase().replace(/\s+/g, "-")}-${bpm}bpm-slot${activeSlot}.wav`;
+      triggerBlobDownload(blob, filename);
     } finally {
       setBouncing(false);
     }
@@ -550,14 +575,47 @@ export function PatternDesk({
             <RotateCcw size={12} />
             Reset
           </button>
+
+          <div className="flex items-center rounded-[4px] bg-[#0c0907] border border-[#fdfaf6]/14 overflow-hidden">
+            <select
+              value={midiScope}
+              onChange={(e) => setMidiScope(e.target.value as "1" | "2" | "4" | "AB")}
+              aria-label="MIDI export length"
+              className="bg-transparent px-2 py-1.5 text-[10px] font-mono-tabular text-[#b8a89b] border-r border-[#fdfaf6]/12 focus:outline-none cursor-pointer"
+            >
+              <option value="1" className="bg-[#15110d]">1 bar</option>
+              <option value="2" className="bg-[#15110d]">2 bars</option>
+              <option value="4" className="bg-[#15110d]">4 bars</option>
+              <option value="AB" className="bg-[#15110d]">A+B (2b)</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => setMidiFormat((f) => (f === 1 ? 0 : 1))}
+              title="Toggle MIDI Format 1 (multi-track per lane) vs Format 0 (single merged track)"
+              className="px-2 py-1.5 text-[10px] font-mono-tabular text-[#b8a89b] hover:text-[#fdfaf6] border-r border-[#fdfaf6]/12 cursor-pointer"
+            >
+              {midiFormat === 1 ? "Multi" : "1-Trk"}
+            </button>
+            <button
+              type="button"
+              onClick={handleExportMidi}
+              className="px-3 py-1.5 text-[10px] font-mono-tabular font-semibold text-[#fdfaf6] hover:bg-[#e8863c] hover:text-[#15110d] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            >
+              <Download size={12} />
+              Export .mid
+            </button>
+          </div>
+
           <button
             type="button"
-            onClick={handleExportMidi}
-            className="px-3 py-1.5 rounded-[4px] bg-[#0c0907] border border-[#fdfaf6]/16 text-[10px] font-mono-tabular font-semibold text-[#fdfaf6] hover:border-[#e8863c] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            onClick={handleExportLaneMidi}
+            title={`Export only the focused ${selectedChannel.name} lane as .mid`}
+            className="px-2.5 py-1.5 rounded-[4px] bg-[#0c0907] border border-[#fdfaf6]/14 text-[10px] font-mono-tabular text-[#b8a89b] hover:border-[#e8863c] hover:text-[#fdfaf6] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Download size={12} />
-            Export .mid
+            <Download size={11} />
+            {selectedChannel.name.split(" ")[0]} .mid
           </button>
+
           <button
             type="button"
             onClick={handleBounceWav}
@@ -583,15 +641,22 @@ export function PatternDesk({
       </div>
 
       {/* Live Coach Line */}
-      <p className="text-[11px] text-[#b8a89b] border-t border-[#fdfaf6]/6 pt-2.5">
-        Focused lane:{" "}
-        <span className="text-[#e8863c] font-semibold">{selectedChannel.name}</span> ·{" "}
-        {stats.spacePercent >= 62 && stats.spacePercent <= 84
-          ? "The loop leaves enough air for vocal texture and arrangement moves."
-          : stats.spacePercent < 62
-          ? "Pocket is getting dense. Try thinning one percussion lane to restore bounce."
-          : "Very open loop — add a ghost shaker or muted log-drum answer in Slot B."}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#b8a89b] border-t border-[#fdfaf6]/6 pt-2.5">
+        <p>
+          Focused lane:{" "}
+          <span className="text-[#e8863c] font-semibold">{selectedChannel.name}</span> ·{" "}
+          {stats.spacePercent >= 62 && stats.spacePercent <= 84
+            ? "The loop leaves enough air for vocal texture and arrangement moves."
+            : stats.spacePercent < 62
+            ? "Pocket is getting dense. Try thinning one percussion lane to restore bounce."
+            : "Very open loop — add a ghost shaker or muted log-drum answer in Slot B."}
+        </p>
+        {midiExportNote && (
+          <span className="font-mono-tabular text-[10.5px] text-[#c9f34a]">
+            {midiExportNote}
+          </span>
+        )}
+      </div>
     </section>
   );
 }

@@ -110,6 +110,11 @@ import { CommandPalette, ShortcutsModal } from "./components/Modals";
 import { PresetLibraryModal } from "./components/PresetLibraryModal";
 import { AuthGate } from "./components/AuthGate";
 import { ConfirmModal } from "./components/ConfirmModal";
+import {
+  InstallAppModal,
+  OfflineIndicator,
+  PWAInstallButton,
+} from "./components/InstallAppModal";
 
 const STORAGE_KEY = "nastor_ai_studio_v1";
 
@@ -211,6 +216,7 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [presetModalOpen, setPresetModalOpen] = useState(false);
+  const [installModalOpen, setInstallModalOpen] = useState(false);
 
   const [projects, setProjects] = useState<StudioProject[]>(() =>
     loadStored("projects", DEFAULT_PROJECTS)
@@ -913,6 +919,14 @@ export default function App() {
           <span>Preset Library (Routing & VST)</span>
         </button>
 
+        <PWAInstallButton
+          variant="drawer"
+          onOpenInstallModal={() => {
+            setMobileNavOpen(false);
+            setInstallModalOpen(true);
+          }}
+        />
+
         <div className="flex items-center gap-2.5 px-1 pt-1">
           <div className="h-8 w-8 rounded-full overflow-hidden border border-[#f8eee4]/16 bg-[#271f19] shrink-0">
             <img
@@ -1046,6 +1060,10 @@ export default function App() {
         </nav>
 
         <div className="flex items-center gap-2.5 shrink-0">
+          <PWAInstallButton
+            variant="masthead"
+            onOpenInstallModal={() => setInstallModalOpen(true)}
+          />
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
@@ -1385,7 +1403,7 @@ export default function App() {
                 onAskCopilot={askCopilotWithPrompt}
               />
 
-              <PianoRoll bpm={bpm} onAskCopilot={askCopilotWithPrompt} />
+              <PianoRoll bpm={bpm} swing={swing} onAskCopilot={askCopilotWithPrompt} />
             </div>
           )}
 
@@ -1606,6 +1624,7 @@ export default function App() {
               cloudSignedIn={Boolean(authUser)}
               publishingInfo={publishingInfo}
               onSavePublishingInfo={setPublishingInfo}
+              onOpenInstallModal={() => setInstallModalOpen(true)}
             />
           )}
 
@@ -1698,6 +1717,10 @@ export default function App() {
       />
 
       <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+
+      <InstallAppModal open={installModalOpen} onClose={() => setInstallModalOpen(false)} />
+
+      <OfflineIndicator />
 
       <ConfirmModal
         open={Boolean(confirmState)}

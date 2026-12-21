@@ -54,14 +54,22 @@ export function triggerTextDownload(filename: string, content: string, mime = "t
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  document.body.removeChild(a);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-export function generateBridgeServerScript(flPath: string, flExe: string, samplePath: string): string {
+export function generateBridgeServerScript(
+  flPath: string,
+  flExe: string,
+  samplePath: string,
+  appOrigin?: string
+): string {
   const safeFlPath = JSON.stringify(flPath);
   const safeFlExe = JSON.stringify(flExe);
   const safeSamplePath = JSON.stringify(samplePath);
+  const safeAppOrigin = JSON.stringify(appOrigin || "https://nastor-ai-studio.vercel.app");
 
   return `// Nastor AI Studio — Local Windows FL Studio Bridge (read-only + safe launch)
 // Runs locally on http://127.0.0.1:${BRIDGE_PORT}
@@ -76,11 +84,13 @@ const PORT = ${BRIDGE_PORT};
 const FL_PATH = ${safeFlPath};
 const FL_EXE = ${safeFlExe};
 const SAMPLE_PATH = ${safeSamplePath};
+const APP_ORIGIN = ${safeAppOrigin};
 const STARTED_AT = new Date().toISOString();
 
 function setCors(req, res) {
   const origin = req.headers.origin || "";
   if (
+    origin === APP_ORIGIN ||
     origin.startsWith("http://localhost") ||
     origin.startsWith("http://127.0.0.1") ||
     origin.includes("run.app") ||
@@ -135,7 +145,7 @@ const server = http.createServer((req, res) => {
     sendJson(res, 200, {
       ok: true,
       app: "Nastor FL Bridge",
-      version: "1.0.0",
+      version: "1.1.0",
       flPath: FL_PATH,
       flExe: FL_EXE,
       flExeExists: fs.existsSync(FL_EXE),
@@ -177,6 +187,199 @@ server.listen(PORT, "127.0.0.1", () => {
   console.log(\`FL Executable    : \${FL_EXE}\`);
   console.log(\`Sample pack      : \${SAMPLE_PATH}\`);
 });
+`;
+}
+
+export function generateWindowsEasyInstallerBat(options: {
+  appUrl: string;
+  flPath?: string;
+  flExe?: string;
+  samplePath?: string;
+}): string {
+  const flPath = options.flPath || "D:\\Image-Line\\FL Studio";
+  const flExe = options.flExe || "D:\\Image-Line\\FL Studio\\FL64.exe";
+  const samplePath = options.samplePath || "G:\\AFRO HOUSE SAMPLE PACK";
+  const appUrl = options.appUrl || "http://localhost:3000";
+
+  const encodeB64 = (text: string): string => {
+    if (typeof window !== "undefined" && typeof window.btoa === "function") {
+      return window.btoa(unescape(encodeURIComponent(text)));
+    }
+    return Buffer.from(text, "utf8").toString("base64");
+  };
+
+  const bridgeSource = generateBridgeServerScript(flPath, flExe, samplePath, appUrl);
+  const startBridgeBat = [
+    "@echo off",
+    "title Nastor AI Studio - FL Bridge",
+    'cd /d "%~dp0"',
+    "node nastor-bridge-server.mjs",
+    "",
+  ].join("\r\n");
+
+  const launchStudioBat = [
+    "@echo off",
+    "setlocal",
+    `set "APP_URL=${appUrl}"`,
+    "powershell -NoProfile -Command \"try { Invoke-WebRequest -Uri 'http://127.0.0.1:47200/health' -TimeoutSec 1 -UseBasicParsing | Out-Null } catch { Start-Process -FilePath 'node' -ArgumentList 'nastor-bridge-server.mjs' -WorkingDirectory '%LOCALAPPDATA%\\NastorAIStudio' -WindowStyle Hidden }\"",
+    'if exist "%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe" (',
+    '  start "" "%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe" --app="%APP_URL%"',
+    "  exit /b 0",
+    ")",
+    'if exist "%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe" (',
+    '  start "" "%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe" --app="%APP_URL%"',
+    "  exit /b 0",
+    ")",
+    'if exist "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe" (',
+    '  start "" "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe" --app="%APP_URL%"',
+    "  exit /b 0",
+    ")",
+    'if exist "%LOCALAPPDATA%\\Google\\Chrome\\Application\\chrome.exe" (',
+    '  start "" "%LOCALAPPDATA%\\Google\\Chrome\\Application\\chrome.exe" --app="%APP_URL%"',
+    "  exit /b 0",
+    ")",
+    'start "" "%APP_URL%"',
+    "",
+  ].join("\r\n");
+
+  const bridgeB64 = encodeB64(bridgeSource);
+  const startB64 = encodeB64(startBridgeBat);
+  const launchB64 = encodeB64(launchStudioBat);
+
+  return [
+    "@echo off",
+    "setlocal EnableExtensions",
+    "title Nastor AI Studio - Easy Windows Installer",
+    "",
+    "echo ============================================================",
+    "echo   NASTOR AI STUDIO - LUKULU HERITAGE RECORD HOUSE",
+    "echo   Easy Windows Desktop ^& FL Bridge Installer",
+    "echo ============================================================",
+    "echo.",
+    "",
+    "where node >nul 2>nul",
+    "if errorlevel 1 (",
+    "  echo [1/4] Node.js was not found. Attempting automatic install via winget...",
+    "  where winget >nul 2>nul",
+    "  if errorlevel 1 (",
+    "    echo winget not available. Opening https://nodejs.org so you can install Node.js LTS.",
+    '    start "" "https://nodejs.org/en/download"',
+    "    pause",
+    "    exit /b 1",
+    "  )",
+    "  winget install OpenJS.NodeJS.LTS -e --accept-package-agreements --accept-source-agreements",
+    '  set "PATH=%ProgramFiles%\\nodejs;%PATH%"',
+    "  where node >nul 2>nul",
+    "  if errorlevel 1 (",
+    "    echo Node.js installed. Please close and double-click this installer once more to finish setup.",
+    "    pause",
+    "    exit /b 0",
+    "  )",
+    ") else (",
+    "  echo [1/4] Node.js detected.",
+    ")",
+    "",
+    'set "INSTALL_DIR=%LOCALAPPDATA%\\NastorAIStudio"',
+    'if not exist "%INSTALL_DIR%" mkdir "%INSTALL_DIR%"',
+    'echo [2/4] Installing files into "%INSTALL_DIR%"...',
+    "",
+    `powershell -NoProfile -ExecutionPolicy Bypass -Command "[IO.File]::WriteAllBytes('%INSTALL_DIR%\\nastor-bridge-server.mjs', [Convert]::FromBase64String('${bridgeB64}')); [IO.File]::WriteAllBytes('%INSTALL_DIR%\\start-nastor-bridge.bat', [Convert]::FromBase64String('${startB64}')); [IO.File]::WriteAllBytes('%INSTALL_DIR%\\launch-nastor-studio.bat', [Convert]::FromBase64String('${launchB64}'))"`,
+    "",
+    "echo [3/4] Creating Desktop, Start Menu, and Windows Startup shortcuts...",
+    `powershell -NoProfile -ExecutionPolicy Bypass -Command "$Wsh = New-Object -ComObject WScript.Shell; $Desktop = [Environment]::GetFolderPath('Desktop'); $StartMenu = [Environment]::GetFolderPath('Programs'); $Startup = [Environment]::GetFolderPath('Startup'); foreach ($dest in @((Join-Path $Desktop 'Nastor AI Studio.lnk'), (Join-Path $StartMenu 'Nastor AI Studio.lnk'))) { $s = $Wsh.CreateShortcut($dest); $s.TargetPath = '%INSTALL_DIR%\\launch-nastor-studio.bat'; $s.WorkingDirectory = '%INSTALL_DIR%'; $s.WindowStyle = 7; $s.Description = 'Nastor AI Studio - Lukulu Heritage Record House'; $s.Save(); } $b = $Wsh.CreateShortcut((Join-Path $Startup 'NastorFLBridge.lnk')); $b.TargetPath = '%INSTALL_DIR%\\start-nastor-bridge.bat'; $b.WorkingDirectory = '%INSTALL_DIR%'; $b.WindowStyle = 7; $b.Description = 'Nastor AI Studio Local FL Bridge'; $b.Save()"`,
+    "",
+    "echo [4/4] Starting Nastor AI Studio and FL Bridge...",
+    'call "%INSTALL_DIR%\\launch-nastor-studio.bat"',
+    "",
+    "echo.",
+    'echo Done! "Nastor AI Studio" is now on your Desktop and Start Menu.',
+    "timeout /t 4 >nul",
+    "exit /b 0",
+    "",
+  ].join("\r\n");
+}
+
+export function generateUnixEasyInstallerSh(options: {
+  appUrl: string;
+  flPath?: string;
+  flExe?: string;
+  samplePath?: string;
+}): string {
+  const flPath = options.flPath || "$HOME/Documents/Image-Line/FL Studio";
+  const flExe = options.flExe || "/Applications/FL Studio 2024.app/Contents/MacOS/OsxFL";
+  const samplePath = options.samplePath || "$HOME/Music/AFRO HOUSE SAMPLE PACK";
+  const appUrl = options.appUrl || "http://localhost:3000";
+  const bridgeSource = generateBridgeServerScript(flPath, flExe, samplePath, appUrl);
+
+  return `#!/usr/bin/env bash
+set -euo pipefail
+
+echo "============================================================"
+echo "  NASTOR AI STUDIO — Easy Desktop & Companion Installer"
+echo "============================================================"
+
+INSTALL_DIR="$HOME/.nastor-ai-studio"
+mkdir -p "$INSTALL_DIR"
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "Node.js 18+ is required for the local companion bridge."
+  echo "Install from https://nodejs.org or via Homebrew (brew install node)."
+  exit 1
+fi
+
+cat <<'EOF_BRIDGE' > "$INSTALL_DIR/nastor-bridge-server.mjs"
+${bridgeSource}
+EOF_BRIDGE
+
+cat <<EOF_LAUNCH > "$INSTALL_DIR/launch-nastor-studio.sh"
+#!/usr/bin/env bash
+if ! curl -fsS http://127.0.0.1:${BRIDGE_PORT}/health >/dev/null 2>&1; then
+  nohup node "$INSTALL_DIR/nastor-bridge-server.mjs" >"$INSTALL_DIR/bridge.log" 2>&1 &
+fi
+APP_URL="${appUrl}"
+if [[ "\$(uname -s)" == "Darwin" ]]; then
+  if [ -d "/Applications/Google Chrome.app" ]; then
+    open -na "Google Chrome" --args --app="\$APP_URL"
+  elif [ -d "/Applications/Microsoft Edge.app" ]; then
+    open -na "Microsoft Edge" --args --app="\$APP_URL"
+  else
+    open "\$APP_URL"
+  fi
+else
+  if command -v google-chrome >/dev/null 2>&1; then
+    nohup google-chrome --app="\$APP_URL" >/dev/null 2>&1 &
+  elif command -v chromium >/dev/null 2>&1; then
+    nohup chromium --app="\$APP_URL" >/dev/null 2>&1 &
+  else
+    xdg-open "\$APP_URL" >/dev/null 2>&1 &
+  fi
+fi
+EOF_LAUNCH
+chmod +x "$INSTALL_DIR/launch-nastor-studio.sh"
+
+# Desktop shortcut on Linux
+if [[ -d "$HOME/Desktop" && "\$(uname -s)" == "Linux" ]]; then
+  cat <<EOF_DESKTOP > "$HOME/Desktop/NastorAIStudio.desktop"
+[Desktop Entry]
+Type=Application
+Name=Nastor AI Studio
+Comment=Lukulu Heritage Record House
+Exec=$INSTALL_DIR/launch-nastor-studio.sh
+Terminal=false
+Categories=AudioVideo;Audio;Music;
+EOF_DESKTOP
+  chmod +x "$HOME/Desktop/NastorAIStudio.desktop"
+fi
+
+# Double-clickable .command launcher on macOS Desktop
+if [[ -d "$HOME/Desktop" && "\$(uname -s)" == "Darwin" ]]; then
+  cp "$INSTALL_DIR/launch-nastor-studio.sh" "$HOME/Desktop/Nastor AI Studio.command"
+  chmod +x "$HOME/Desktop/Nastor AI Studio.command"
+fi
+
+echo "Installed to $INSTALL_DIR!"
+echo "Starting Nastor AI Studio now..."
+"$INSTALL_DIR/launch-nastor-studio.sh"
 `;
 }
 

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Play, Square, Download, Trash2, Sparkles } from "lucide-react";
-import { audioEngine, exportNotesToMidiBlob } from "../lib/audioEngine";
+import { audioEngine, exportNotesToMidiBlob, triggerBlobDownload } from "../lib/audioEngine";
 
 interface PianoNote {
   midi: number;
   step: number;
   velocity: number;
+  lengthSteps?: number;
 }
 
 const SCALES: Record<string, { label: string; notes: Array<{ midi: number; name: string }> }> = {
@@ -69,46 +70,52 @@ function starterChordNotes(scaleKey: string, style: "afro" | "3step" | "tech"): 
   const s = SCALES[scaleKey]?.notes ?? SCALES["A minor"].notes;
   if (style === "afro") {
     return [
-      { midi: s[7].midi, step: 0, velocity: 0.8 },
-      { midi: s[6].midi, step: 0, velocity: 0.72 },
-      { midi: s[4].midi, step: 0, velocity: 0.72 },
-      { midi: s[3].midi, step: 3, velocity: 0.64 },
-      { midi: s[5].midi, step: 6, velocity: 0.76 },
-      { midi: s[4].midi, step: 8, velocity: 0.78 },
-      { midi: s[2].midi, step: 8, velocity: 0.74 },
-      { midi: s[1].midi, step: 11, velocity: 0.6 },
-      { midi: s[3].midi, step: 14, velocity: 0.75 },
+      { midi: s[7].midi, step: 0, velocity: 0.8, lengthSteps: 3 },
+      { midi: s[6].midi, step: 0, velocity: 0.72, lengthSteps: 3 },
+      { midi: s[4].midi, step: 0, velocity: 0.72, lengthSteps: 3 },
+      { midi: s[3].midi, step: 3, velocity: 0.64, lengthSteps: 2 },
+      { midi: s[5].midi, step: 6, velocity: 0.76, lengthSteps: 2 },
+      { midi: s[4].midi, step: 8, velocity: 0.78, lengthSteps: 3 },
+      { midi: s[2].midi, step: 8, velocity: 0.74, lengthSteps: 3 },
+      { midi: s[1].midi, step: 11, velocity: 0.6, lengthSteps: 2 },
+      { midi: s[3].midi, step: 14, velocity: 0.75, lengthSteps: 2 },
     ];
   }
   if (style === "3step") {
     return [
-      { midi: s[7].midi, step: 0, velocity: 0.82 },
-      { midi: s[4].midi, step: 2, velocity: 0.66 },
-      { midi: s[3].midi, step: 6, velocity: 0.76 },
-      { midi: s[5].midi, step: 10, velocity: 0.72 },
-      { midi: s[2].midi, step: 12, velocity: 0.78 },
-      { midi: s[1].midi, step: 15, velocity: 0.54 },
+      { midi: s[7].midi, step: 0, velocity: 0.82, lengthSteps: 2 },
+      { midi: s[4].midi, step: 2, velocity: 0.66, lengthSteps: 3 },
+      { midi: s[3].midi, step: 6, velocity: 0.76, lengthSteps: 3 },
+      { midi: s[5].midi, step: 10, velocity: 0.72, lengthSteps: 2 },
+      { midi: s[2].midi, step: 12, velocity: 0.78, lengthSteps: 2 },
+      { midi: s[1].midi, step: 15, velocity: 0.54, lengthSteps: 1 },
     ];
   }
   return [
-    { midi: s[7].midi, step: 0, velocity: 0.88 },
-    { midi: s[7].midi, step: 4, velocity: 0.55 },
-    { midi: s[4].midi, step: 6, velocity: 0.72 },
-    { midi: s[7].midi, step: 8, velocity: 0.86 },
-    { midi: s[3].midi, step: 12, velocity: 0.68 },
-    { midi: s[2].midi, step: 14, velocity: 0.74 },
+    { midi: s[7].midi, step: 0, velocity: 0.88, lengthSteps: 2 },
+    { midi: s[7].midi, step: 4, velocity: 0.55, lengthSteps: 2 },
+    { midi: s[4].midi, step: 6, velocity: 0.72, lengthSteps: 2 },
+    { midi: s[7].midi, step: 8, velocity: 0.86, lengthSteps: 2 },
+    { midi: s[3].midi, step: 12, velocity: 0.68, lengthSteps: 2 },
+    { midi: s[2].midi, step: 14, velocity: 0.74, lengthSteps: 2 },
   ];
 }
 
 export function PianoRoll({
   bpm,
+  swing = 0,
   onAskCopilot,
 }: {
   bpm: number;
+  swing?: number;
   onAskCopilot: (prompt: string) => void;
 }) {
   const [scaleKey, setScaleKey] = useState("A minor");
   const [velocity, setVelocity] = useState(0.76);
+  const [noteLengthSteps, setNoteLengthSteps] = useState<1 | 2 | 4 | 8>(2);
+  const [midiBars, setMidiBars] = useState<1 | 2 | 4>(2);
+  const [applySwing, setApplySwing] = useState(true);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
   const [notes, setNotes] = useState<PianoNote[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -153,14 +160,20 @@ export function PianoRoll({
     setIsPlaying(true);
     let step = 0;
     const tick = () => {
+      const stepSec = 60 / Math.max(80, Math.min(160, bpm)) / 4;
       const hit = notesRef.current.filter((n) => n.step === step);
       if (hit.length > 0) {
-        audioEngine.playChord(hit.map((n) => n.midi), 0.72, 0.42);
+        const avgLen =
+          hit.reduce((sum, n) => sum + (n.lengthSteps ?? 1), 0) / hit.length;
+        audioEngine.playChord(
+          hit.map((n) => n.midi),
+          0.72,
+          Math.max(0.24, Math.min(1.6, avgLen * stepSec * 0.95))
+        );
       }
       setPlayStep(step);
       step = (step + 1) % 16;
-      const stepMs = (60 / Math.max(80, Math.min(160, bpm)) / 4) * 1000;
-      timerRef.current = window.setTimeout(tick, stepMs);
+      timerRef.current = window.setTimeout(tick, stepSec * 1000);
     };
     tick();
   };
@@ -170,22 +183,40 @@ export function PianoRoll({
     if (exists) {
       setNotes((prev) => prev.filter((n) => !(n.midi === midi && n.step === step)));
     } else {
-      audioEngine.playNote(midi, velocity, 0.32);
-      setNotes((prev) => [...prev, { midi, step, velocity }]);
+      const stepSec = 60 / Math.max(80, Math.min(160, bpm)) / 4;
+      const clampedLen = Math.min(noteLengthSteps, 16 - step);
+      audioEngine.playNote(midi, velocity, Math.max(0.22, clampedLen * stepSec * 0.95));
+      setNotes((prev) => [
+        ...prev,
+        { midi, step, velocity, lengthSteps: clampedLen },
+      ]);
     }
   };
 
   const handleExportMidi = () => {
+    if (notes.length === 0) return;
+    const usedSwing = applySwing ? swing : 0;
     const blob = exportNotesToMidiBlob(
       bpm,
-      notes.map((n) => ({ midi: n.midi, step: n.step, lengthSteps: 1, velocity: n.velocity }))
+      notes.map((n) => ({
+        midi: n.midi,
+        step: n.step,
+        lengthSteps: n.lengthSteps ?? 1,
+        velocity: n.velocity,
+      })),
+      {
+        swing: usedSwing,
+        bars: midiBars,
+        trackName: `Nastor Piano Roll — ${scaleKey} (${bpm} BPM)`,
+        midiChannel: 0,
+      }
     );
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `nastor-pianoroll-${scaleKey.toLowerCase().replace(/\s+/g, "-")}-${bpm}bpm.mid`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const filename = `nastor-pianoroll-${scaleKey.toLowerCase().replace(/\s+/g, "-")}-${bpm}bpm-${midiBars}bars.mid`;
+    triggerBlobDownload(blob, filename);
+    setExportNotice(
+      `Exported ${filename} (${notes.length * midiBars} notes${usedSwing > 0 ? `, ${usedSwing}% swing` : ""})`
+    );
+    window.setTimeout(() => setExportNotice(null), 4000);
   };
 
   const scale = SCALES[scaleKey] ?? SCALES["A minor"];
@@ -207,6 +238,7 @@ export function PianoRoll({
               setScaleKey(e.target.value);
               setNotes(starterChordNotes(e.target.value, "afro"));
             }}
+            aria-label="Scale lock"
             className="bg-[#15110d] border border-[#fdfaf6]/12 rounded-[4px] px-3 py-1.5 text-xs text-[#fdfaf6]"
           >
             {Object.keys(SCALES).map((k) => (
@@ -225,19 +257,31 @@ export function PianoRoll({
             {isPlaying ? "Stop" : "Play chords"}
           </button>
 
-          <button
-            type="button"
-            onClick={handleExportMidi}
-            disabled={notes.length === 0}
-            className="px-3 py-1.5 rounded-[4px] bg-[#fdfaf6]/10 text-[#fdfaf6] hover:bg-[#fdfaf6]/18 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
-          >
-            <Download size={13} />
-            Export .mid
-          </button>
+          <div className="flex items-center rounded-[4px] bg-[#15110d] border border-[#fdfaf6]/14 overflow-hidden">
+            <select
+              value={midiBars}
+              onChange={(e) => setMidiBars(Number(e.target.value) as 1 | 2 | 4)}
+              aria-label="Piano roll MIDI export bars"
+              className="bg-transparent px-2 py-1.5 text-[11px] font-mono-tabular text-[#b8a89b] border-r border-[#fdfaf6]/12 focus:outline-none cursor-pointer"
+            >
+              <option value={1} className="bg-[#15110d]">1 bar</option>
+              <option value={2} className="bg-[#15110d]">2 bars</option>
+              <option value={4} className="bg-[#15110d]">4 bars</option>
+            </select>
+            <button
+              type="button"
+              onClick={handleExportMidi}
+              disabled={notes.length === 0}
+              className="px-3 py-1.5 text-xs font-medium text-[#fdfaf6] hover:bg-[#e8863c] hover:text-[#15110d] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 transition-colors"
+            >
+              <Download size={13} />
+              Export .mid
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Starters + Velocity */}
+      {/* Starters + Note Length + Velocity + Swing */}
       <div className="flex flex-wrap items-center justify-between gap-3 py-2.5 border-y border-[#fdfaf6]/10 text-xs">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[#9e8e80] mr-1">Load progression:</span>
@@ -272,19 +316,56 @@ export function PianoRoll({
           </button>
         </div>
 
-        <label className="flex items-center gap-2">
-          <span className="text-[#9e8e80]">Velocity</span>
-          <input
-            type="range"
-            min={0.25}
-            max={1}
-            step={0.05}
-            value={velocity}
-            onChange={(e) => setVelocity(Number(e.target.value))}
-            className="studio-slider w-20"
-          />
-          <span className="font-mono-tabular text-[#fdfaf6] w-8">{Math.round(velocity * 100)}%</span>
-        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-1">
+            <span className="text-[#9e8e80] mr-0.5">Note Len</span>
+            {([
+              { steps: 1, label: "1/16" },
+              { steps: 2, label: "1/8" },
+              { steps: 4, label: "1/4" },
+              { steps: 8, label: "1/2" },
+            ] as const).map((len) => (
+              <button
+                key={len.steps}
+                type="button"
+                onClick={() => setNoteLengthSteps(len.steps)}
+                className={`px-1.5 py-0.5 rounded-[3px] font-mono-tabular text-[10.5px] border cursor-pointer ${
+                  noteLengthSteps === len.steps
+                    ? "bg-[#e8863c] border-[#e8863c] text-[#15110d] font-semibold"
+                    : "bg-[#15110d] border-[#fdfaf6]/12 text-[#b8a89b] hover:text-[#fdfaf6]"
+                }`}
+              >
+                {len.label}
+              </button>
+            ))}
+          </div>
+
+          {swing > 0 && (
+            <label className="inline-flex items-center gap-1.5 cursor-pointer text-[11px] text-[#b8a89b]">
+              <input
+                type="checkbox"
+                checked={applySwing}
+                onChange={(e) => setApplySwing(e.target.checked)}
+                className="accent-[#e8863c]"
+              />
+              <span>Swing ({swing}%)</span>
+            </label>
+          )}
+
+          <label className="flex items-center gap-2">
+            <span className="text-[#9e8e80]">Velocity</span>
+            <input
+              type="range"
+              min={0.25}
+              max={1}
+              step={0.05}
+              value={velocity}
+              onChange={(e) => setVelocity(Number(e.target.value))}
+              className="studio-slider w-20"
+            />
+            <span className="font-mono-tabular text-[#fdfaf6] w-8">{Math.round(velocity * 100)}%</span>
+          </label>
+        </div>
       </div>
 
       {/* Note grid */}
@@ -301,7 +382,15 @@ export function PianoRoll({
               </button>
               <div className="grid grid-cols-16 gap-1">
                 {Array.from({ length: 16 }).map((_, step) => {
-                  const found = notes.find((n) => n.midi === row.midi && n.step === step);
+                  const head = notes.find((n) => n.midi === row.midi && n.step === step);
+                  const tail = !head
+                    ? notes.find(
+                        (n) =>
+                          n.midi === row.midi &&
+                          step > n.step &&
+                          step < n.step + (n.lengthSteps ?? 1)
+                      )
+                    : undefined;
                   const activeStep = isPlaying && playStep === step;
                   return (
                     <button
@@ -310,17 +399,23 @@ export function PianoRoll({
                       onClick={() => toggleCell(row.midi, step)}
                       aria-label={`${row.name} step ${step + 1}`}
                       className={`h-7 rounded-[4px] border transition-colors cursor-pointer ${
-                        found
+                        head
                           ? activeStep
                             ? "bg-[#c9f34a] border-[#c9f34a]"
                             : "bg-[#e8863c] border-[#e8863c]"
+                          : tail
+                          ? "bg-[#e8863c]/45 border-[#e8863c]/60"
                           : activeStep
                           ? "bg-[#c9f34a]/20 border-[#c9f34a]/50"
                           : Math.floor(step / 4) % 2 === 1
                           ? "bg-[#fdfaf6]/[0.04] border-[#fdfaf6]/8 hover:border-[#e8863c]/50"
                           : "bg-[#15110d]/75 border-[#fdfaf6]/6 hover:border-[#e8863c]/50"
                       }`}
-                      style={found && !activeStep ? { opacity: Math.max(0.45, found.velocity) } : undefined}
+                      style={
+                        head && !activeStep
+                          ? { opacity: Math.max(0.45, head.velocity) }
+                          : undefined
+                      }
                     />
                   );
                 })}
@@ -331,7 +426,14 @@ export function PianoRoll({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#9e8e80]">
-        <span>{notes.length} notes in {scale.label} · Saved locally</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <span>{notes.length} notes in {scale.label} · Saved locally</span>
+          {exportNotice && (
+            <span className="font-mono-tabular text-[11px] text-[#c9f34a]">
+              {exportNotice}
+            </span>
+          )}
+        </div>
         <button
           type="button"
           onClick={() =>
