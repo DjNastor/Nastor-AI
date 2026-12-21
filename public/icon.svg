@@ -1,18 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#1e1813" />
-      <stop offset="100%" stop-color="#15110d" />
-    </linearGradient>
-    <linearGradient id="amberGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#f29b54" />
-      <stop offset="100%" stop-color="#c87a32" />
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="96" fill="url(#bgGrad)" />
-  <rect x="16" y="16" width="480" height="480" rx="84" fill="none" stroke="#e8863c" stroke-opacity="0.45" stroke-width="6" />
-  <rect x="108" y="196" width="52" height="172" rx="14" fill="url(#amberGrad)" />
-  <rect x="188" y="116" width="52" height="276" rx="14" fill="#c87a32" />
-  <rect x="268" y="220" width="52" height="148" rx="14" fill="#8e2b18" />
-  <rect x="348" y="144" width="52" height="224" rx="14" fill="#c9f34a" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="bgGrad" x1="0" x2="1" y1="0" y2="1"><stop offset="0%" stop-color="#1e1813"/><stop offset="100%" stop-color="#15110d"/></linearGradient><linearGradient id="amberGrad" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#f29b54"/><stop offset="100%" stop-color="#c87a32"/></linearGradient></defs><rect width="512" height="512" fill="url(#bgGrad)" rx="96"/><rect width="480" height="480" x="16" y="16" fill="none" stroke="#e8863c" stroke-opacity=".45" stroke-width="6" rx="84"/><rect width="52" height="172" x="108" y="196" fill="url(#amberGrad)" rx="14"/><rect width="52" height="276" x="188" y="116" fill="#c87a32" rx="14"/><rect width="52" height="148" x="268" y="220" fill="#8e2b18" rx="14"/><rect width="52" height="224" x="348" y="144" fill="#c9f34a" rx="14"/></svg>
