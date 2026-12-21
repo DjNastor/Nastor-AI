@@ -12,24 +12,37 @@ import {
   X,
 } from "lucide-react";
 import {
+  DEFAULT_SAMPLE_PATH,
+  DEFAULT_WINDOWS_FL_EXE,
+  DEFAULT_WINDOWS_FL_PATH,
   generateUnixEasyInstallerSh,
   generateWindowsEasyInstallerBat,
+  normalizeWindowsPathInput,
   triggerTextDownload,
 } from "../lib/flBridgeKit";
 import { useOnlineStatus, usePWAInstall } from "../lib/usePWAInstall";
 
 function getSavedComputerPaths() {
   try {
+    const rawFlPath = normalizeWindowsPathInput(localStorage.getItem("nastor_fl_folder_note") || "");
+    const rawFlExe = normalizeWindowsPathInput(localStorage.getItem("nastor_fl_exe_note") || "");
+    const rawSample = normalizeWindowsPathInput(localStorage.getItem("nastor_sample_folder_note") || "");
     return {
-      flPath: localStorage.getItem("nastor_fl_folder_note") || "D:\\Image-Line\\FL Studio",
-      flExe: localStorage.getItem("nastor_fl_exe_note") || "D:\\Image-Line\\FL Studio\\FL64.exe",
-      samplePath: localStorage.getItem("nastor_sample_folder_note") || "G:\\AFRO HOUSE SAMPLE PACK",
+      flPath:
+        !rawFlPath || rawFlPath === "D:\\Image-Line\\FL Studio"
+          ? DEFAULT_WINDOWS_FL_PATH
+          : rawFlPath,
+      flExe:
+        !rawFlExe || rawFlExe === "D:\\Image-Line\\FL Studio\\FL64.exe"
+          ? DEFAULT_WINDOWS_FL_EXE
+          : rawFlExe,
+      samplePath: rawSample || DEFAULT_SAMPLE_PATH,
     };
   } catch {
     return {
-      flPath: "D:\\Image-Line\\FL Studio",
-      flExe: "D:\\Image-Line\\FL Studio\\FL64.exe",
-      samplePath: "G:\\AFRO HOUSE SAMPLE PACK",
+      flPath: DEFAULT_WINDOWS_FL_PATH,
+      flExe: DEFAULT_WINDOWS_FL_EXE,
+      samplePath: DEFAULT_SAMPLE_PATH,
     };
   }
 }

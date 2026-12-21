@@ -620,8 +620,8 @@ export function MasteringView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs text-[#b8a89b] mb-1">Mastering, stemz & FL Studio handoff</p>
-          <h1 className="font-display text-3xl font-semibold text-[#fdfaf6] tracking-tight">
+          <p className="text-xs text-[#f09248] term-glow-amber mb-1">Mastering, stemz & FL Studio handoff</p>
+          <h1 className="font-display text-3xl font-semibold text-[#fffaf3] term-glow-cream tracking-tight">
             Release pack & export
           </h1>
         </div>
@@ -670,31 +670,31 @@ export function MasteringView({
       )}
 
       {evalResult && (
-        <section className="studio-surface-warm rounded-[4px] p-5 grid grid-cols-1 md:grid-cols-3 gap-4 border border-[#c9f34a]/30">
+        <section className="studio-surface-warm rounded-[4px] p-5 grid grid-cols-1 md:grid-cols-3 gap-4 border border-[#c9f34a]/35">
           <div>
-            <p className="text-[11px] text-[#9e8e80]">Release-ready probability</p>
-            <p className="font-mono-tabular text-2xl font-semibold text-[#c9f34a]">
+            <p className="text-[11px] text-[#b09e8e]">Release-ready probability</p>
+            <p className="font-mono-tabular text-2xl font-semibold text-[#c9f34a] term-glow-signal">
               {Math.round(evalResult.releaseReadyProb * 100)}%
             </p>
-            <p className="text-[11px] text-[#b8a89b]">
+            <p className="text-[11px] text-[#d2c3b5]">
               Confidence {Math.round(evalResult.releaseReadyConfidence * 100)}%
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-[#9e8e80]">Detected sonic lane</p>
-            <p className="font-display text-lg font-semibold text-[#fdfaf6] capitalize">
+            <p className="text-[11px] text-[#b09e8e]">Detected sonic lane</p>
+            <p className="font-display text-lg font-semibold text-[#fffaf3] term-glow-cream capitalize">
               {evalResult.recommendedLane.replace(/_/g, " ")}
             </p>
-            <p className="text-[11px] text-[#b8a89b]">
+            <p className="text-[11px] text-[#d2c3b5]">
               Confidence {Math.round(evalResult.laneConfidence * 100)}%
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-[#9e8e80]">Rubric quality score</p>
-            <p className="font-mono-tabular text-2xl font-semibold text-[#e8863c]">
+            <p className="text-[11px] text-[#b09e8e]">Rubric quality score</p>
+            <p className="font-mono-tabular text-2xl font-semibold text-[#f09248] term-glow-amber">
               {evalResult.qualityScore.toFixed(2)} / {evalResult.qualityMax}
             </p>
-            <p className="text-[11px] text-[#b8a89b] leading-snug">{evalResult.qualityLabel}</p>
+            <p className="text-[11px] text-[#d2c3b5] leading-snug">{evalResult.qualityLabel}</p>
           </div>
         </section>
       )}
@@ -717,14 +717,14 @@ export function MasteringView({
       <section className="studio-surface rounded-[4px] p-6 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="font-display text-xl font-semibold text-[#fdfaf6]">
+            <h2 className="font-display text-xl font-semibold text-[#fffaf3] term-glow-cream">
               Stemz balance console
             </h2>
-            <p className="text-xs text-[#9e8e80]">
+            <p className="text-xs text-[#b09e8e]">
               Set group levels for Drums, Bass, Music, Vocal, and FX before delivery.
             </p>
           </div>
-          <span className="font-mono-tabular text-xs text-[#c9f34a]">
+          <span className="font-mono-tabular text-xs text-[#c9f34a] term-glow-signal">
             Headroom {project.headroomDb.toFixed(1)} dB
           </span>
         </div>
@@ -735,7 +735,7 @@ export function MasteringView({
             return (
               <div
                 key={stem.id}
-                className="rounded-[4px] bg-[#15110d]/80 border border-[#fdfaf6]/10 p-4 space-y-3"
+                className="rounded-[4px] bg-[#201914] border border-[#fdfaf6]/12 p-4 space-y-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>

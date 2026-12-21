@@ -230,28 +230,28 @@ export function PatternDesk({
       {/* Header row */}
       <div className="flex flex-wrap items-start justify-between gap-4 pb-3.5 border-b border-[#fdfaf6]/8">
         <div>
-          <p className="text-[10px] font-mono-tabular uppercase tracking-[0.12em] text-[#e8863c] mb-1">
+          <p className="text-[10px] font-mono-tabular uppercase tracking-[0.12em] text-[#f09248] term-glow-amber mb-1">
             Pattern Desk · Web Audio Synthesizer
           </p>
           <h2
             id="pattern-desk-title"
-            className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#fdfaf6]"
+            className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#fffaf3] term-glow-cream"
           >
             Build the pocket before the playlist.
           </h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 p-1 rounded-[4px] bg-[#0c0907] border border-[#fdfaf6]/8">
+          <div className="flex items-center gap-1 p-1 rounded-[4px] bg-[#201914] border border-[#fdfaf6]/12">
             {(["Afro House", "Afro-Tech", "3-Step"] as const).map((preset) => (
               <button
                 key={preset}
                 type="button"
                 onClick={() => onApplyPreset(preset)}
-                className={`px-3 py-1 rounded-[3px] text-[11px] font-mono-tabular whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                className={`px-3 py-1 rounded-[3px] text-[11px] font-mono-tabular whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                   activePreset === preset
-                    ? "bg-[#e8863c] text-[#15110d] font-bold"
-                    : "text-[#b8a89b] hover:text-[#fdfaf6]"
+                    ? "bg-[#f09248] text-[#15110d] font-bold shadow-[0_0_12px_rgba(240,146,72,0.35)]"
+                    : "text-[#cbbba9] hover:text-[#fffaf3]"
                 }`}
               >
                 {preset}
@@ -262,10 +262,10 @@ export function PatternDesk({
           <button
             type="button"
             onClick={onTogglePlay}
-            className={`px-3.5 py-1.5 rounded-[4px] text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer border ${
+            className={`px-3.5 py-1.5 rounded-[4px] text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-all cursor-pointer border ${
               isPlaying
-                ? "bg-[#c9f34a] text-[#15110d] border-[#c9f34a]"
-                : "bg-[#fdfaf6] text-[#15110d] border-[#fdfaf6] hover:bg-[#e8863c] hover:border-[#e8863c]"
+                ? "bg-[#c9f34a] text-[#15110d] border-[#c9f34a] shadow-[0_0_16px_rgba(201,243,74,0.38)]"
+                : "bg-[#fffaf3] text-[#15110d] border-[#fffaf3] hover:bg-[#f09248] hover:border-[#f09248]"
             }`}
           >
             {isPlaying ? <Square size={12} fill="currentColor" /> : <Play size={12} fill="currentColor" />}
@@ -277,7 +277,7 @@ export function PatternDesk({
       {/* AI Beat Maker Prompt Bar */}
       <form
         onSubmit={handleGenerateBeat}
-        className="rounded-[4px] bg-[#0c0907] border border-[#fdfaf6]/8 p-2.5 flex flex-wrap items-center gap-2"
+        className="rounded-[4px] bg-[#201914] border border-[#fdfaf6]/12 p-2.5 flex flex-wrap items-center gap-2"
       >
         <select
           value={aiBeatGenre}
@@ -320,18 +320,18 @@ export function PatternDesk({
             <button
               type="button"
               onClick={() => onChangeBpm(Math.max(96, bpm - 1))}
-              className="h-7 w-7 rounded-[4px] bg-[#0c0907] border border-[#fdfaf6]/12 text-[#fdfaf6] hover:border-[#e8863c] text-sm cursor-pointer"
+              className="h-7 w-7 rounded-[4px] bg-[#201914] border border-[#fdfaf6]/14 text-[#fffaf3] hover:border-[#f09248] text-sm cursor-pointer"
               aria-label="Decrease BPM"
             >
               −
             </button>
-            <span className="font-mono-tabular text-base font-bold text-[#fdfaf6] w-9 text-center">
+            <span className="font-mono-tabular text-base font-bold text-[#fffaf3] term-glow-cream w-9 text-center">
               {bpm}
             </span>
             <button
               type="button"
               onClick={() => onChangeBpm(Math.min(140, bpm + 1))}
-              className="h-7 w-7 rounded-[4px] bg-[#0c0907] border border-[#fdfaf6]/12 text-[#fdfaf6] hover:border-[#e8863c] text-sm cursor-pointer"
+              className="h-7 w-7 rounded-[4px] bg-[#201914] border border-[#fdfaf6]/14 text-[#fffaf3] hover:border-[#f09248] text-sm cursor-pointer"
               aria-label="Increase BPM"
             >
               +
@@ -340,7 +340,7 @@ export function PatternDesk({
 
           {/* Swing */}
           <label className="flex items-center gap-2.5">
-            <span className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#9e8e80]">Swing</span>
+            <span className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#b09e8e]">Swing</span>
             <input
               type="range"
               min={0}
@@ -349,11 +349,11 @@ export function PatternDesk({
               onChange={(e) => onChangeSwing(Number(e.target.value))}
               className="studio-slider w-24"
             />
-            <span className="font-mono-tabular text-xs text-[#fdfaf6] w-8">{swing}%</span>
+            <span className="font-mono-tabular text-xs text-[#fffaf3] w-8">{swing}%</span>
           </label>
 
           {/* Slot A / B */}
-          <div className="flex items-center gap-1 p-0.5 rounded-[4px] bg-[#0c0907] border border-[#fdfaf6]/8">
+          <div className="flex items-center gap-1 p-0.5 rounded-[4px] bg-[#201914] border border-[#fdfaf6]/12">
             {(["A", "B"] as const).map((slot) => (
               <button
                 key={slot}
@@ -361,8 +361,8 @@ export function PatternDesk({
                 onClick={() => onChangeSlot(slot)}
                 className={`px-2.5 py-1 rounded-[3px] text-[10px] font-mono-tabular uppercase tracking-wider whitespace-nowrap shrink-0 cursor-pointer border ${
                   activeSlot === slot
-                    ? "bg-[#271f19] text-[#e8863c] border-[#e8863c]/35"
-                    : "text-[#9e8e80] hover:text-[#fdfaf6] border-transparent"
+                    ? "bg-[#342920] text-[#f09248] term-glow-amber border-[#f09248]/45"
+                    : "text-[#b09e8e] hover:text-[#fffaf3] border-transparent"
                 }`}
               >
                 Pattern {slot}
@@ -373,32 +373,32 @@ export function PatternDesk({
 
         <dl className="flex flex-wrap items-center gap-5 text-xs">
           <div>
-            <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#9e8e80]">Groove</dt>
-            <dd className="font-mono-tabular text-sm font-bold text-[#c9f34a]">
+            <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#b09e8e]">Groove</dt>
+            <dd className="font-mono-tabular text-sm font-bold text-[#c9f34a] term-glow-signal">
               {stats.grooveScore}
             </dd>
           </div>
           <div>
-            <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#9e8e80]">Nastor fit</dt>
-            <dd className="font-mono-tabular text-sm font-bold text-[#fdfaf6]">
+            <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#b09e8e]">Nastor fit</dt>
+            <dd className="font-mono-tabular text-sm font-bold text-[#fffaf3] term-glow-cream">
               {stats.nastorFit}%
             </dd>
           </div>
           <div>
-            <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#9e8e80]">Velocity</dt>
-            <dd className="font-mono-tabular text-sm font-semibold text-[#fdfaf6]">
+            <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#b09e8e]">Velocity</dt>
+            <dd className="font-mono-tabular text-sm font-semibold text-[#fffaf3]">
               {stats.avgVelocity}%
             </dd>
           </div>
           <div>
-            <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#9e8e80]">Ghosts</dt>
-            <dd className="font-mono-tabular text-sm font-semibold text-[#fdfaf6]">
+            <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#b09e8e]">Ghosts</dt>
+            <dd className="font-mono-tabular text-sm font-semibold text-[#fffaf3]">
               {stats.ghostCount}
             </dd>
           </div>
           <div>
-            <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#9e8e80]">Space</dt>
-            <dd className="font-mono-tabular text-sm font-semibold text-[#fdfaf6]">
+            <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-[#b09e8e]">Space</dt>
+            <dd className="font-mono-tabular text-sm font-semibold text-[#f09248] term-glow-amber">
               {stats.spacePercent}%
             </dd>
           </div>
@@ -441,8 +441,8 @@ export function PatternDesk({
                 key={ch.id}
                 className={`grid grid-cols-[190px_1fr] gap-3 items-center px-2.5 py-2 rounded-[4px] border transition-colors ${
                   isSelected
-                    ? "bg-[#271f19] border-[#e8863c]/35"
-                    : "bg-[#0c0907]/75 border-[#fdfaf6]/6 hover:border-[#fdfaf6]/16"
+                    ? "bg-[#342920] border-[#f09248]/45 shadow-[0_0_16px_rgba(240,146,72,0.08)]"
+                    : "bg-[#221a14] border-[#fdfaf6]/10 hover:border-[#fdfaf6]/20"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 min-w-0">
@@ -456,12 +456,12 @@ export function PatternDesk({
                   >
                     <p
                       className={`text-xs font-semibold truncate ${
-                        isSelected ? "text-[#e8863c]" : "text-[#fdfaf6]"
+                        isSelected ? "text-[#f09248] term-glow-amber" : "text-[#fffaf3]"
                       }`}
                     >
                       {ch.name}
                     </p>
-                    <p className="text-[10px] text-[#9e8e80] truncate font-mono-tabular">
+                    <p className="text-[10px] text-[#b09e8e] truncate font-mono-tabular">
                       {ch.device} · {hitCount} hits
                     </p>
                   </button>
@@ -473,8 +473,8 @@ export function PatternDesk({
                       aria-label={`Mute ${ch.name}`}
                       className={`h-6 w-6 rounded-[3px] border text-[10px] font-mono-tabular font-bold cursor-pointer ${
                         ch.muted
-                          ? "bg-[#8e2b18] border-[#8e2b18] text-[#fdfaf6]"
-                          : "bg-[#171b22] border-[#fdfaf6]/12 text-[#b8a89b] hover:text-[#fdfaf6]"
+                          ? "bg-[#8e2b18] border-[#8e2b18] text-[#fffaf3]"
+                          : "bg-[#2c231c] border-[#fdfaf6]/16 text-[#d2c3b5] hover:text-[#fffaf3]"
                       }`}
                     >
                       M
@@ -485,8 +485,8 @@ export function PatternDesk({
                       aria-label={`Solo ${ch.name}`}
                       className={`h-6 w-6 rounded-[3px] border text-[10px] font-mono-tabular font-bold cursor-pointer ${
                         ch.solo
-                          ? "bg-[#c9f34a] border-[#c9f34a] text-[#15110d]"
-                          : "bg-[#171b22] border-[#fdfaf6]/12 text-[#b8a89b] hover:text-[#fdfaf6]"
+                          ? "bg-[#c9f34a] border-[#c9f34a] text-[#15110d] shadow-[0_0_10px_rgba(201,243,74,0.4)]"
+                          : "bg-[#2c231c] border-[#fdfaf6]/16 text-[#d2c3b5] hover:text-[#fffaf3]"
                       }`}
                     >
                       S
@@ -509,13 +509,13 @@ export function PatternDesk({
                         }}
                         aria-label={`${ch.name} step ${i + 1}, ${vel === 0 ? "off" : isGhost ? "ghost" : "accent"}`}
                         className={`h-8 rounded-[2px] relative overflow-hidden transition-transform active:scale-95 cursor-pointer border ${
-                          beatStart ? "border-l-2 border-l-[#fdfaf6]/20" : ""
+                          beatStart ? "border-l-2 border-l-[#fdfaf6]/24" : ""
                         } ${
                           isPlayhead
-                            ? "border-[#c9f34a] bg-[#171b22]"
+                            ? "border-[#c9f34a] bg-[#2a221b] shadow-[0_0_12px_rgba(201,243,74,0.35)]"
                             : vel > 0
-                            ? "border-[#e8863c]/55 bg-[#171b22]"
-                            : "border-[#fdfaf6]/6 bg-[#171b22] hover:border-[#fdfaf6]/25"
+                            ? "border-[#f09248]/60 bg-[#2a221b] shadow-[0_0_8px_rgba(240,146,72,0.16)]"
+                            : "border-[#fdfaf6]/10 bg-[#1a1410] hover:border-[#fdfaf6]/28"
                         }`}
                       >
                         {vel > 0 && (
@@ -526,8 +526,8 @@ export function PatternDesk({
                               backgroundColor: isPlayhead
                                 ? "#c9f34a"
                                 : isGhost
-                                ? "rgba(232, 134, 60, 0.4)"
-                                : "#e8863c",
+                                ? "rgba(240, 146, 72, 0.5)"
+                                : "#f09248",
                             }}
                           />
                         )}
@@ -559,7 +559,7 @@ export function PatternDesk({
               key={btn.id}
               type="button"
               onClick={() => applyTransform(btn.id as Parameters<typeof applyTransform>[0])}
-              className="px-2.5 py-1 rounded-[4px] bg-[#0c0907] border border-[#fdfaf6]/10 text-[10px] font-mono-tabular text-[#b8a89b] hover:border-[#e8863c]/50 hover:text-[#fdfaf6] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-2.5 py-1 rounded-[4px] bg-[#201914] border border-[#fdfaf6]/12 text-[10px] font-mono-tabular text-[#d2c3b5] hover:border-[#f09248]/60 hover:text-[#fffaf3] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {btn.label}
             </button>
@@ -570,36 +570,36 @@ export function PatternDesk({
           <button
             type="button"
             onClick={onReset}
-            className="px-3 py-1.5 rounded-[4px] border border-[#fdfaf6]/12 text-[10px] font-mono-tabular text-[#b8a89b] hover:text-[#fdfaf6] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-3 py-1.5 rounded-[4px] border border-[#fdfaf6]/14 text-[10px] font-mono-tabular text-[#d2c3b5] hover:text-[#fffaf3] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <RotateCcw size={12} />
             Reset
           </button>
 
-          <div className="flex items-center rounded-[4px] bg-[#0c0907] border border-[#fdfaf6]/14 overflow-hidden">
+          <div className="flex items-center rounded-[4px] bg-[#201914] border border-[#fdfaf6]/16 overflow-hidden">
             <select
               value={midiScope}
               onChange={(e) => setMidiScope(e.target.value as "1" | "2" | "4" | "AB")}
               aria-label="MIDI export length"
-              className="bg-transparent px-2 py-1.5 text-[10px] font-mono-tabular text-[#b8a89b] border-r border-[#fdfaf6]/12 focus:outline-none cursor-pointer"
+              className="bg-transparent px-2 py-1.5 text-[10px] font-mono-tabular text-[#d2c3b5] border-r border-[#fdfaf6]/12 focus:outline-none cursor-pointer"
             >
-              <option value="1" className="bg-[#15110d]">1 bar</option>
-              <option value="2" className="bg-[#15110d]">2 bars</option>
-              <option value="4" className="bg-[#15110d]">4 bars</option>
-              <option value="AB" className="bg-[#15110d]">A+B (2b)</option>
+              <option value="1" className="bg-[#201914]">1 bar</option>
+              <option value="2" className="bg-[#201914]">2 bars</option>
+              <option value="4" className="bg-[#201914]">4 bars</option>
+              <option value="AB" className="bg-[#201914]">A+B (2b)</option>
             </select>
             <button
               type="button"
               onClick={() => setMidiFormat((f) => (f === 1 ? 0 : 1))}
               title="Toggle MIDI Format 1 (multi-track per lane) vs Format 0 (single merged track)"
-              className="px-2 py-1.5 text-[10px] font-mono-tabular text-[#b8a89b] hover:text-[#fdfaf6] border-r border-[#fdfaf6]/12 cursor-pointer"
+              className="px-2 py-1.5 text-[10px] font-mono-tabular text-[#d2c3b5] hover:text-[#fffaf3] border-r border-[#fdfaf6]/12 cursor-pointer"
             >
               {midiFormat === 1 ? "Multi" : "1-Trk"}
             </button>
             <button
               type="button"
               onClick={handleExportMidi}
-              className="px-3 py-1.5 text-[10px] font-mono-tabular font-semibold text-[#fdfaf6] hover:bg-[#e8863c] hover:text-[#15110d] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="px-3 py-1.5 text-[10px] font-mono-tabular font-semibold text-[#fffaf3] hover:bg-[#f09248] hover:text-[#15110d] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <Download size={12} />
               Export .mid
@@ -610,7 +610,7 @@ export function PatternDesk({
             type="button"
             onClick={handleExportLaneMidi}
             title={`Export only the focused ${selectedChannel.name} lane as .mid`}
-            className="px-2.5 py-1.5 rounded-[4px] bg-[#0c0907] border border-[#fdfaf6]/14 text-[10px] font-mono-tabular text-[#b8a89b] hover:border-[#e8863c] hover:text-[#fdfaf6] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-2.5 py-1.5 rounded-[4px] bg-[#201914] border border-[#fdfaf6]/16 text-[10px] font-mono-tabular text-[#d2c3b5] hover:border-[#f09248] hover:text-[#fffaf3] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Download size={11} />
             {selectedChannel.name.split(" ")[0]} .mid
@@ -620,7 +620,7 @@ export function PatternDesk({
             type="button"
             onClick={handleBounceWav}
             disabled={bouncing}
-            className="px-3 py-1.5 rounded-[4px] bg-[#0c0907] border border-[#fdfaf6]/16 text-[10px] font-mono-tabular font-semibold text-[#fdfaf6] hover:border-[#e8863c] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+            className="px-3 py-1.5 rounded-[4px] bg-[#201914] border border-[#fdfaf6]/18 text-[10px] font-mono-tabular font-semibold text-[#fffaf3] hover:border-[#f09248] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
           >
             <Download size={12} />
             {bouncing ? "Rendering..." : "Export WAV"}

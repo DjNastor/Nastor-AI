@@ -2,6 +2,13 @@ import { AlbumItem, CalendarEvent } from "../types/studio";
 
 export const BRIDGE_PORT = 47200;
 export const BRIDGE_BASE_URL = `http://127.0.0.1:${BRIDGE_PORT}`;
+export const DEFAULT_WINDOWS_FL_PATH = "C:\\Program Files\\Image-Line\\FL Studio 2026";
+export const DEFAULT_WINDOWS_FL_EXE = "C:\\Program Files\\Image-Line\\FL Studio 2026\\FL64.exe";
+export const DEFAULT_SAMPLE_PATH = "G:\\AFRO HOUSE SAMPLE PACK";
+
+export function normalizeWindowsPathInput(value: string): string {
+  return value.trim().replace(/^"+|"+$/g, "");
+}
 
 export interface BridgeHealthResponse {
   ok: boolean;
@@ -33,10 +40,15 @@ export async function pingLocalBridge(): Promise<BridgeHealthResponse | null> {
   }
 }
 
-export async function requestLaunchFlStudio(): Promise<{ ok: boolean; message: string }> {
+export async function requestLaunchFlStudio(
+  preferredFlExe?: string
+): Promise<{ ok: boolean; message: string }> {
   try {
+    const cleanExe = preferredFlExe ? normalizeWindowsPathInput(preferredFlExe) : "";
     const res = await fetch(`${BRIDGE_BASE_URL}/launch-fl`, {
       method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(cleanExe ? { flExe: cleanExe } : {}),
     });
     const data = (await res.json()) as { ok?: boolean; error?: string; message?: string };
     if (!res.ok || !data.ok) {
@@ -45,6 +57,34 @@ export async function requestLaunchFlStudio(): Promise<{ ok: boolean; message: s
     return { ok: true, message: data.message || "FL Studio launch requested." };
   } catch {
     return { ok: false, message: "Local bridge is not running on 127.0.0.1:47200." };
+  }
+}
+
+export async function syncBridgeConfig(paths: {
+  flPath?: string;
+  flExe?: string;
+  samplePath?: string;
+}): Promise<BridgeHealthResponse | null> {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 1600);
+  try {
+    const res = await fetch(`${BRIDGE_BASE_URL}/config`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        flPath: paths.flPath ? normalizeWindowsPathInput(paths.flPath) : undefined,
+        flExe: paths.flExe ? normalizeWindowsPathInput(paths.flExe) : undefined,
+        samplePath: paths.samplePath ? normalizeWindowsPathInput(paths.samplePath) : undefined,
+      }),
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as BridgeHealthResponse;
+    return data?.ok ? data : null;
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(timeout);
   }
 }
 
@@ -66,9 +106,9 @@ export function generateBridgeServerScript(
   samplePath: string,
   appOrigin?: string
 ): string {
-  const safeFlPath = JSON.stringify(flPath);
-  const safeFlExe = JSON.stringify(flExe);
-  const safeSamplePath = JSON.stringify(samplePath);
+  const safeFlPath = JSON.stringify(normalizeWindowsPathInput(flPath));
+  const safeFlExe = JSON.stringify(normalizeWindowsPathInput(flExe));
+  const safeSamplePath = JSON.stringify(normalizeWindowsPathInput(samplePath));
   const safeAppOrigin = JSON.stringify(appOrigin || "https://nastor-ai-studio.vercel.app");
 
   return `// Nastor AI Studio — Local Windows FL Studio Bridge (read-only + safe launch)
@@ -78,14 +118,67 @@ export function generateBridgeServerScript(
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import { execFile } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { spawn } from "node:child_process";
 
 const PORT = ${BRIDGE_PORT};
-const FL_PATH = ${safeFlPath};
-const FL_EXE = ${safeFlExe};
-const SAMPLE_PATH = ${safeSamplePath};
+const CONFIG_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "nastor-bridge-config.json");
 const APP_ORIGIN = ${safeAppOrigin};
 const STARTED_AT = new Date().toISOString();
+
+let FL_PATH = ${safeFlPath};
+let FL_EXE = ${safeFlExe};
+let SAMPLE_PATH = ${safeSamplePath};
+
+function stripQuotes(v) {
+  return typeof v === "string" ? v.trim().replace(/^"+|"+$/g, "") : "";
+}
+
+function isAllowedFlBinary(p) {
+  const base = path.basename(stripQuotes(p)).toLowerCase();
+  return base === "fl64.exe" || base === "fl.exe" || base === "osxfl";
+}
+
+try {
+  if (fs.existsSync(CONFIG_FILE)) {
+    const saved = JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8"));
+    if (saved.flPath) FL_PATH = stripQuotes(saved.flPath);
+    if (saved.flExe && isAllowedFlBinary(saved.flExe)) FL_EXE = stripQuotes(saved.flExe);
+    if (saved.samplePath) SAMPLE_PATH = stripQuotes(saved.samplePath);
+  }
+} catch {}
+
+function resolveFlExecutable(preferred) {
+  const candidates = [
+    stripQuotes(preferred),
+    FL_EXE,
+    "C:\\\\Program Files\\\\Image-Line\\\\FL Studio 2026\\\\FL64.exe",
+    "C:\\\\Program Files\\\\Image-Line\\\\FL Studio 2025\\\\FL64.exe",
+    "C:\\\\Program Files\\\\Image-Line\\\\FL Studio 2024\\\\FL64.exe",
+    "D:\\\\Image-Line\\\\FL Studio\\\\FL64.exe",
+  ].filter((c) => c && isAllowedFlBinary(c));
+
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return stripQuotes(preferred) || FL_EXE;
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve) => {
+    let raw = "";
+    req.on("data", (chunk) => {
+      if (raw.length < 16384) raw += chunk;
+    });
+    req.on("end", () => {
+      try {
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch {
+        resolve({});
+      }
+    });
+  });
+}
 
 function setCors(req, res) {
   const origin = req.headers.origin || "";
@@ -133,7 +226,7 @@ function countAudioAssets(dir, depth = 0, stats = { total: 0, flp: 0, wav: 0, mp
   return stats;
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   setCors(req, res);
   if (req.method === "OPTIONS") {
     res.writeHead(204);
@@ -142,13 +235,43 @@ const server = http.createServer((req, res) => {
   }
 
   if (req.url === "/health" && req.method === "GET") {
+    const resolvedExe = resolveFlExecutable(FL_EXE);
     sendJson(res, 200, {
       ok: true,
       app: "Nastor FL Bridge",
-      version: "1.1.0",
+      version: "1.2.0",
       flPath: FL_PATH,
-      flExe: FL_EXE,
-      flExeExists: fs.existsSync(FL_EXE),
+      flExe: resolvedExe,
+      flExeExists: fs.existsSync(resolvedExe),
+      samplePath: SAMPLE_PATH,
+      sampleExists: fs.existsSync(SAMPLE_PATH),
+      startedAt: STARTED_AT,
+    });
+    return;
+  }
+
+  if (req.url === "/config" && req.method === "POST") {
+    const body = await readJsonBody(req);
+    if (typeof body.flPath === "string" && body.flPath.trim()) {
+      FL_PATH = stripQuotes(body.flPath);
+    }
+    if (typeof body.flExe === "string" && isAllowedFlBinary(body.flExe)) {
+      FL_EXE = stripQuotes(body.flExe);
+    }
+    if (typeof body.samplePath === "string" && body.samplePath.trim()) {
+      SAMPLE_PATH = stripQuotes(body.samplePath);
+    }
+    try {
+      fs.writeFileSync(CONFIG_FILE, JSON.stringify({ flPath: FL_PATH, flExe: FL_EXE, samplePath: SAMPLE_PATH }, null, 2));
+    } catch {}
+    const resolvedExe = resolveFlExecutable(FL_EXE);
+    sendJson(res, 200, {
+      ok: true,
+      app: "Nastor FL Bridge",
+      version: "1.2.0",
+      flPath: FL_PATH,
+      flExe: resolvedExe,
+      flExeExists: fs.existsSync(resolvedExe),
       samplePath: SAMPLE_PATH,
       sampleExists: fs.existsSync(SAMPLE_PATH),
       startedAt: STARTED_AT,
@@ -164,17 +287,35 @@ const server = http.createServer((req, res) => {
   }
 
   if (req.url === "/launch-fl" && req.method === "POST") {
-    if (!fs.existsSync(FL_EXE)) {
-      sendJson(res, 404, { ok: false, error: "FL executable not found at " + FL_EXE });
+    const body = await readJsonBody(req);
+    const requestedExe = typeof body.flExe === "string" && isAllowedFlBinary(body.flExe) ? stripQuotes(body.flExe) : "";
+    const targetExe = resolveFlExecutable(requestedExe || FL_EXE);
+    if (!fs.existsSync(targetExe)) {
+      sendJson(res, 404, { ok: false, error: "FL executable not found at " + targetExe });
       return;
     }
-    execFile(FL_EXE, [], { detached: true, windowsHide: false }, (err) => {
-      if (err) {
+    try {
+      let responded = false;
+      const child = spawn(targetExe, [], {
+        cwd: path.dirname(targetExe),
+        detached: true,
+        stdio: "ignore",
+        windowsHide: false,
+      });
+      child.once("error", (err) => {
+        if (responded) return;
+        responded = true;
         sendJson(res, 500, { ok: false, error: err.message });
-        return;
-      }
-      sendJson(res, 200, { ok: true, message: "FL Studio launched from " + FL_EXE });
-    });
+      });
+      child.once("spawn", () => {
+        child.unref();
+        if (responded) return;
+        responded = true;
+        sendJson(res, 200, { ok: true, message: "FL Studio launched from " + targetExe });
+      });
+    } catch (err) {
+      sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) });
+    }
     return;
   }
 
@@ -196,9 +337,9 @@ export function generateWindowsEasyInstallerBat(options: {
   flExe?: string;
   samplePath?: string;
 }): string {
-  const flPath = options.flPath || "D:\\Image-Line\\FL Studio";
-  const flExe = options.flExe || "D:\\Image-Line\\FL Studio\\FL64.exe";
-  const samplePath = options.samplePath || "G:\\AFRO HOUSE SAMPLE PACK";
+  const flPath = normalizeWindowsPathInput(options.flPath || DEFAULT_WINDOWS_FL_PATH);
+  const flExe = normalizeWindowsPathInput(options.flExe || DEFAULT_WINDOWS_FL_EXE);
+  const samplePath = normalizeWindowsPathInput(options.samplePath || DEFAULT_SAMPLE_PATH);
   const appUrl = options.appUrl || "http://localhost:3000";
 
   const encodeB64 = (text: string): string => {
@@ -281,9 +422,10 @@ export function generateWindowsEasyInstallerBat(options: {
     "",
     'set "INSTALL_DIR=%LOCALAPPDATA%\\NastorAIStudio"',
     'if not exist "%INSTALL_DIR%" mkdir "%INSTALL_DIR%"',
-    'echo [2/4] Installing files into "%INSTALL_DIR%"...',
+    'echo [2/4] Updating bridge & installing files into "%INSTALL_DIR%"...',
+    "powershell -NoProfile -ExecutionPolicy Bypass -Command \"Get-CimInstance Win32_Process -Filter \\\"Name = 'node.exe'\\\" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*nastor-bridge-server.mjs*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }\"",
     "",
-    `powershell -NoProfile -ExecutionPolicy Bypass -Command "[IO.File]::WriteAllBytes('%INSTALL_DIR%\\nastor-bridge-server.mjs', [Convert]::FromBase64String('${bridgeB64}')); [IO.File]::WriteAllBytes('%INSTALL_DIR%\\start-nastor-bridge.bat', [Convert]::FromBase64String('${startB64}')); [IO.File]::WriteAllBytes('%INSTALL_DIR%\\launch-nastor-studio.bat', [Convert]::FromBase64String('${launchB64}'))"`,
+    `powershell -NoProfile -ExecutionPolicy Bypass -Command "[IO.File]::WriteAllBytes('%INSTALL_DIR%\\nastor-bridge-server.mjs', [Convert]::FromBase64String('${bridgeB64}')); [IO.File]::WriteAllBytes('%INSTALL_DIR%\\start-nastor-bridge.bat', [Convert]::FromBase64String('${startB64}')); [IO.File]::WriteAllBytes('%INSTALL_DIR%\\launch-nastor-studio.bat', [Convert]::FromBase64String('${launchB64}')); [IO.File]::WriteAllText('%INSTALL_DIR%\\nastor-bridge-config.json', (ConvertTo-Json @{ flPath = '${flPath.replace(/'/g, "''")}'; flExe = '${flExe.replace(/'/g, "''")}'; samplePath = '${samplePath.replace(/'/g, "''")}' }))"`,
     "",
     "echo [3/4] Creating Desktop, Start Menu, and Windows Startup shortcuts...",
     `powershell -NoProfile -ExecutionPolicy Bypass -Command "$Wsh = New-Object -ComObject WScript.Shell; $Desktop = [Environment]::GetFolderPath('Desktop'); $StartMenu = [Environment]::GetFolderPath('Programs'); $Startup = [Environment]::GetFolderPath('Startup'); foreach ($dest in @((Join-Path $Desktop 'Nastor AI Studio.lnk'), (Join-Path $StartMenu 'Nastor AI Studio.lnk'))) { $s = $Wsh.CreateShortcut($dest); $s.TargetPath = '%INSTALL_DIR%\\launch-nastor-studio.bat'; $s.WorkingDirectory = '%INSTALL_DIR%'; $s.WindowStyle = 7; $s.Description = 'Nastor AI Studio - Lukulu Heritage Record House'; $s.Save(); } $b = $Wsh.CreateShortcut((Join-Path $Startup 'NastorFLBridge.lnk')); $b.TargetPath = '%INSTALL_DIR%\\start-nastor-bridge.bat'; $b.WorkingDirectory = '%INSTALL_DIR%'; $b.WindowStyle = 7; $b.Description = 'Nastor AI Studio Local FL Bridge'; $b.Save()"`,

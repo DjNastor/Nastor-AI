@@ -22,9 +22,11 @@ const MODELS = [
 
 export function StemSeparatorCard({ defaultSourceName }: { defaultSourceName?: string }) {
   const [inputPath, setInputPath] = useState(
-    defaultSourceName ? `D:\\Image-Line\\FL Studio\\${defaultSourceName}` : "D:\\Image-Line\\FL Studio\\track.wav"
+    defaultSourceName
+      ? `C:\\Program Files\\Image-Line\\FL Studio 2026\\${defaultSourceName}`
+      : "C:\\Program Files\\Image-Line\\FL Studio 2026\\track.wav"
   );
-  const [outputDir, setOutputDir] = useState("D:\\Image-Line\\FL Studio\\Stems");
+  const [outputDir, setOutputDir] = useState("C:\\Users\\Public\\Music\\Lukulu Stems");
   const [model, setModel] = useState(MODELS[0].id);
   const [format, setFormat] = useState<"WAV" | "FLAC" | "MP3" | "M4A">("WAV");
   const [singleStem, setSingleStem] = useState<"all" | "Vocals" | "Instrumental">("all");

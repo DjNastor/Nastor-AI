@@ -40,13 +40,18 @@ import { ASSETS } from "../data/studioData";
 import {
   BridgeHealthResponse,
   buildCalendarIcs,
+  DEFAULT_SAMPLE_PATH,
+  DEFAULT_WINDOWS_FL_EXE,
+  DEFAULT_WINDOWS_FL_PATH,
   generateBridgeServerScript,
   generateStartBatchScript,
   generateStartupInstallerScript,
   generateUnixEasyInstallerSh,
   generateWindowsEasyInstallerBat,
+  normalizeWindowsPathInput,
   pingLocalBridge,
   requestLaunchFlStudio,
+  syncBridgeConfig,
   triggerTextDownload,
 } from "../lib/flBridgeKit";
 import {
@@ -1182,14 +1187,19 @@ export function CoverArtView({
  * 4. FL Studio Bridge & FL Cloud Workflow Plan
  * ============================================================================ */
 export function FLBridgeView({ onAskCopilot }: { onAskCopilot: (prompt: string) => void }) {
-  const DEFAULT_FL_PATH = "D:\\Image-Line\\FL Studio";
-  const DEFAULT_FL_EXE = "D:\\Image-Line\\FL Studio\\FL64.exe";
-  const DEFAULT_SAMPLE_PATH = "G:\\AFRO HOUSE SAMPLE PACK";
+  const DEFAULT_FL_PATH = DEFAULT_WINDOWS_FL_PATH;
+  const DEFAULT_FL_EXE = DEFAULT_WINDOWS_FL_EXE;
 
   const [flFolderNote, setFlFolderNote] = useState(() => {
     try {
-      const saved = localStorage.getItem("nastor_fl_folder_note");
-      if (!saved || saved.includes("C:\\Users\\Nastor\\Documents")) return DEFAULT_FL_PATH;
+      const saved = normalizeWindowsPathInput(localStorage.getItem("nastor_fl_folder_note") || "");
+      if (
+        !saved ||
+        saved.includes("C:\\Users\\Nastor\\Documents") ||
+        saved === "D:\\Image-Line\\FL Studio"
+      ) {
+        return DEFAULT_FL_PATH;
+      }
       return saved;
     } catch {
       return DEFAULT_FL_PATH;
@@ -1197,14 +1207,18 @@ export function FLBridgeView({ onAskCopilot }: { onAskCopilot: (prompt: string) 
   });
   const [flExePath, setFlExePath] = useState(() => {
     try {
-      return localStorage.getItem("nastor_fl_exe_note") || DEFAULT_FL_EXE;
+      const saved = normalizeWindowsPathInput(localStorage.getItem("nastor_fl_exe_note") || "");
+      if (!saved || saved === "D:\\Image-Line\\FL Studio\\FL64.exe") {
+        return DEFAULT_FL_EXE;
+      }
+      return saved;
     } catch {
       return DEFAULT_FL_EXE;
     }
   });
   const [sampleFolderNote, setSampleFolderNote] = useState(() => {
     try {
-      return localStorage.getItem("nastor_sample_folder_note") || DEFAULT_SAMPLE_PATH;
+      return normalizeWindowsPathInput(localStorage.getItem("nastor_sample_folder_note") || "") || DEFAULT_SAMPLE_PATH;
     } catch {
       return DEFAULT_SAMPLE_PATH;
     }
@@ -1229,16 +1243,61 @@ export function FLBridgeView({ onAskCopilot }: { onAskCopilot: (prompt: string) 
   const flPickerRef = useRef<HTMLInputElement | null>(null);
   const samplePickerRef = useRef<HTMLInputElement | null>(null);
 
-  const savePaths = () => {
+  useEffect(() => {
+    let active = true;
+    pingLocalBridge().then(async (res) => {
+      if (!active || !res) return;
+      setBridgeStatus(res);
+      const cleanFolder = normalizeWindowsPathInput(flFolderNote) || DEFAULT_FL_PATH;
+      const cleanExe = normalizeWindowsPathInput(flExePath) || DEFAULT_FL_EXE;
+      const cleanSample = normalizeWindowsPathInput(sampleFolderNote) || DEFAULT_SAMPLE_PATH;
+      if (res.version === "1.2.0" && res.flExe !== cleanExe) {
+        const synced = await syncBridgeConfig({
+          flPath: cleanFolder,
+          flExe: cleanExe,
+          samplePath: cleanSample,
+        });
+        if (active && synced) setBridgeStatus(synced);
+      } else if (!res.flExeExists && res.version !== "1.2.0") {
+        setBridgeMsg(
+          `Your running bridge (v${res.version}) is still pointing to ${res.flExe}. Run the updated Easy Windows Installer (.bat) below once to link ${cleanExe}.`
+        );
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const persistNormalizedPaths = async (nextFolder: string, nextExe: string, nextSample: string) => {
+    const cleanFolder = normalizeWindowsPathInput(nextFolder) || DEFAULT_FL_PATH;
+    const cleanExe = normalizeWindowsPathInput(nextExe) || DEFAULT_FL_EXE;
+    const cleanSample = normalizeWindowsPathInput(nextSample) || DEFAULT_SAMPLE_PATH;
+    setFlFolderNote(cleanFolder);
+    setFlExePath(cleanExe);
+    setSampleFolderNote(cleanSample);
     try {
-      localStorage.setItem("nastor_fl_folder_note", flFolderNote.trim() || DEFAULT_FL_PATH);
-      localStorage.setItem("nastor_fl_exe_note", flExePath.trim() || DEFAULT_FL_EXE);
-      localStorage.setItem("nastor_sample_folder_note", sampleFolderNote.trim() || DEFAULT_SAMPLE_PATH);
+      localStorage.setItem("nastor_fl_folder_note", cleanFolder);
+      localStorage.setItem("nastor_fl_exe_note", cleanExe);
+      localStorage.setItem("nastor_sample_folder_note", cleanSample);
     } catch {
       // ignore
     }
+    const updatedBridge = await syncBridgeConfig({
+      flPath: cleanFolder,
+      flExe: cleanExe,
+      samplePath: cleanSample,
+    });
+    if (updatedBridge) {
+      setBridgeStatus(updatedBridge);
+      setBridgeMsg(`Linked and synced to local bridge: ${updatedBridge.flExe}`);
+    }
     setSavedNotice(true);
     setTimeout(() => setSavedNotice(false), 1800);
+  };
+
+  const savePaths = () => {
+    void persistNormalizedPaths(flFolderNote, flExePath, sampleFolderNote);
   };
 
   const handleTestBridge = async () => {
@@ -1251,14 +1310,15 @@ export function FLBridgeView({ onAskCopilot }: { onAskCopilot: (prompt: string) 
       setBridgeMsg(`Connected to ${res.app} v${res.version} on 127.0.0.1:47200.`);
     } else {
       setBridgeMsg(
-        "Local bridge not detected on 127.0.0.1:47200. Download the setup kit below and run start-nastor-bridge.bat on your PC."
+        "Local bridge not detected on 127.0.0.1:47200. Download the Easy Windows Installer (.bat) below and run it once on your PC."
       );
     }
   };
 
   const handleLaunchFl = async () => {
     setBridgeMsg(null);
-    const res = await requestLaunchFlStudio();
+    const cleanExe = normalizeWindowsPathInput(flExePath) || DEFAULT_FL_EXE;
+    const res = await requestLaunchFlStudio(cleanExe);
     setBridgeMsg(res.message);
   };
 
@@ -1366,12 +1426,12 @@ export function FLBridgeView({ onAskCopilot }: { onAskCopilot: (prompt: string) 
                 ? "Local Bridge Connected (127.0.0.1:47200)"
                 : "Local Bridge Not Detected — Install Companion Kit Once on Your PC"}
             </h2>
-            <p className="text-xs text-[#b8a89b] leading-relaxed">
+            <p className="text-xs text-[#d2c3b5] leading-relaxed">
               {bridgeMsg ||
-                "A web browser cannot launch FL64.exe or watch D:\\ and G:\\ directly without a tiny local Windows helper. Download the 3-file bridge kit below and run the PowerShell startup installer once so it starts automatically every time Windows boots."}
+                "A web browser cannot launch FL64.exe or watch your FL Studio and sample folders directly without the local Windows bridge. Download the Easy Windows Installer below once so it launches C:\\Program Files\\Image-Line\\FL Studio 2026\\FL64.exe automatically."}
             </p>
             {bridgeStatus && (
-              <p className="text-[11px] font-mono-tabular text-[#c9f34a]">
+              <p className="text-[11px] font-mono-tabular text-[#c9f34a] term-glow-signal">
                 FL Executable: {bridgeStatus.flExeExists ? "Found" : "Missing"} ({bridgeStatus.flExe}) · Samples: {bridgeStatus.sampleExists ? "Found" : "Missing"}
               </p>
             )}
@@ -1383,37 +1443,37 @@ export function FLBridgeView({ onAskCopilot }: { onAskCopilot: (prompt: string) 
         <section className="lg:col-span-7 studio-surface p-6 space-y-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <FolderOpen size={17} className="text-[#e8863c]" />
-              <h2 className="font-display text-lg font-bold uppercase text-[#fdfaf6]">
+              <FolderOpen size={17} className="text-[#f09248]" />
+              <h2 className="font-display text-lg font-bold uppercase text-[#fffaf3]">
                 Saved Windows folder bookmarks
               </h2>
             </div>
             <button
               type="button"
               onClick={savePaths}
-              className="px-4 py-1.5 bg-[#e8863c] text-[#15110d] hover:bg-[#f0954e] text-[10px] font-mono-tabular uppercase font-bold cursor-pointer whitespace-nowrap shrink-0"
+              className="px-4 py-1.5 bg-[#f09248] text-[#15110d] hover:bg-[#f6a45b] text-[10px] font-mono-tabular uppercase font-bold cursor-pointer whitespace-nowrap shrink-0"
             >
-              {savedNotice ? "Saved" : "Save paths"}
+              {savedNotice ? "Saved & Linked" : "Save paths"}
             </button>
           </div>
 
           <div className="space-y-4">
             {/* FL Studio folder */}
             <div className="space-y-1.5">
-              <label className="text-[10px] font-mono-tabular uppercase text-[#b8a89b]">
-                FL Studio installation & projects folder
+              <label className="text-[10px] font-mono-tabular uppercase text-[#d2c3b5]">
+                FL Studio installation &amp; projects folder
               </label>
               <div className="flex flex-wrap gap-2">
                 <input
                   type="text"
                   value={flFolderNote}
-                  onChange={(e) => setFlFolderNote(e.target.value)}
-                  className="flex-1 min-w-[200px] bg-black border border-[#fdfaf6]/20 px-3 py-2 text-xs font-mono-tabular text-[#fdfaf6]"
+                  onChange={(e) => setFlFolderNote(normalizeWindowsPathInput(e.target.value))}
+                  className="flex-1 min-w-[200px] bg-[#201914] border border-[#fdfaf6]/20 px-3 py-2 text-xs font-mono-tabular text-[#fffaf3] focus:border-[#f09248] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => copyPath("fl", flFolderNote)}
-                  className="px-3 py-2 bg-[#15110d] border border-[#fdfaf6]/20 text-[#fdfaf6] hover:border-[#e8863c] text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                  className="px-3 py-2 bg-[#201914] border border-[#fdfaf6]/20 text-[#fffaf3] hover:border-[#f09248] text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {copiedKey === "fl" ? <Check size={13} /> : <Copy size={13} />}
                   {copiedKey === "fl" ? "Copied" : "Copy"}
@@ -1421,7 +1481,7 @@ export function FLBridgeView({ onAskCopilot }: { onAskCopilot: (prompt: string) 
                 <button
                   type="button"
                   onClick={() => flPickerRef.current?.click()}
-                  className="px-3 py-2 bg-[#15110d] border border-[#e8863c]/50 text-[#e8863c] hover:bg-[#e8863c] hover:text-[#15110d] text-[10px] font-mono-tabular uppercase font-bold cursor-pointer whitespace-nowrap shrink-0"
+                  className="px-3 py-2 bg-[#201914] border border-[#f09248]/50 text-[#f09248] hover:bg-[#f09248] hover:text-[#15110d] text-[10px] font-mono-tabular uppercase font-bold cursor-pointer whitespace-nowrap shrink-0"
                 >
                   Scan read-only
                 </button>
@@ -1441,28 +1501,39 @@ export function FLBridgeView({ onAskCopilot }: { onAskCopilot: (prompt: string) 
 
             {/* FL Studio executable */}
             <div className="space-y-1.5">
-              <label className="text-[10px] font-mono-tabular uppercase text-[#b8a89b]">
-                FL Studio executable (used by Launch FL Studio)
-              </label>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-[10px] font-mono-tabular uppercase text-[#d2c3b5]">
+                  FL Studio executable (used by Launch FL Studio)
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void persistNormalizedPaths(DEFAULT_FL_PATH, DEFAULT_FL_EXE, sampleFolderNote)
+                  }
+                  className="text-[10px] font-mono-tabular text-[#c9f34a] hover:underline cursor-pointer"
+                >
+                  Link FL Studio 2026 Default
+                </button>
+              </div>
               <input
                 type="text"
                 value={flExePath}
-                onChange={(e) => setFlExePath(e.target.value)}
-                className="w-full bg-black border border-[#fdfaf6]/20 px-3 py-2 text-xs font-mono-tabular text-[#fdfaf6]"
+                onChange={(e) => setFlExePath(normalizeWindowsPathInput(e.target.value))}
+                className="w-full bg-[#201914] border border-[#fdfaf6]/20 px-3 py-2 text-xs font-mono-tabular text-[#fffaf3] focus:border-[#f09248] focus:outline-none"
               />
             </div>
 
             {/* Afro House Sample Pack folder */}
             <div className="space-y-1.5">
-              <label className="text-[10px] font-mono-tabular uppercase text-[#b8a89b]">
+              <label className="text-[10px] font-mono-tabular uppercase text-[#d2c3b5]">
                 Afro House sample pack folder
               </label>
               <div className="flex flex-wrap gap-2">
                 <input
                   type="text"
                   value={sampleFolderNote}
-                  onChange={(e) => setSampleFolderNote(e.target.value)}
-                  className="flex-1 min-w-[200px] bg-black border border-[#fdfaf6]/20 px-3 py-2 text-xs font-mono-tabular text-[#fdfaf6]"
+                  onChange={(e) => setSampleFolderNote(normalizeWindowsPathInput(e.target.value))}
+                  className="flex-1 min-w-[200px] bg-[#201914] border border-[#fdfaf6]/20 px-3 py-2 text-xs font-mono-tabular text-[#fffaf3] focus:border-[#f09248] focus:outline-none"
                 />
                 <button
                   type="button"

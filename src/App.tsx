@@ -489,7 +489,7 @@ export default function App() {
 
   const buildBackupJson = () => {
     const cleanProjects = projects.map(({ audioObjectUrl: _, ...rest }) => rest);
-    let flFolder = "D:\\Image-Line\\FL Studio";
+    let flFolder = "C:\\Program Files\\Image-Line\\FL Studio 2026";
     let sampleFolder = "G:\\AFRO HOUSE SAMPLE PACK";
     try {
       flFolder = localStorage.getItem("nastor_fl_folder_note") || flFolder;
@@ -842,7 +842,7 @@ export default function App() {
           { heading: "System & Connections", items: systemNav },
         ].map((group) => (
           <div key={group.heading} className="space-y-1">
-            <p className="px-2.5 text-[10px] font-mono-tabular uppercase tracking-[0.12em] text-[#c87a32] mb-1.5">
+            <p className="px-2.5 text-[10px] font-mono-tabular uppercase tracking-[0.12em] term-glow-amber mb-1.5">
               {group.heading}
             </p>
             <div className="space-y-0.5">
@@ -858,18 +858,25 @@ export default function App() {
                       setMobileNavOpen(false);
                     }}
                     aria-current={active ? "page" : undefined}
-                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[4px] text-[13px] font-medium transition-colors whitespace-nowrap cursor-pointer border ${
+                    className={`nav-drawer-item w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[4px] text-[13px] font-medium whitespace-nowrap cursor-pointer border ${
                       active
-                        ? "bg-[#e8863c]/12 text-[#e8863c] border-[#e8863c]/30"
-                        : "text-[#b8a89b] border-transparent hover:text-[#fdfaf6] hover:bg-[#f8eee4]/[0.04]"
+                        ? "is-active"
+                        : "text-[#d2c3b5] border-transparent"
                     }`}
                   >
                     <span className="inline-flex items-center gap-2.5 min-w-0">
-                      <Icon size={14} className={active ? "text-[#e8863c] shrink-0" : "text-[#9e8e80] shrink-0"} />
+                      <Icon
+                        size={14}
+                        className={
+                          active
+                            ? "text-[#f09248] drop-shadow-[0_0_6px_rgba(240,146,72,0.7)] shrink-0"
+                            : "text-[#b09e8e] shrink-0"
+                        }
+                      />
                       <span className="truncate">{item.label}</span>
                     </span>
                     {item.tag && (
-                      <span className="text-[9px] font-mono-tabular uppercase tracking-wider text-[#c87a32] shrink-0">
+                      <span className="text-[9px] font-mono-tabular uppercase tracking-wider term-glow-amber shrink-0">
                         {item.tag}
                       </span>
                     )}
@@ -881,7 +888,7 @@ export default function App() {
         ))}
       </nav>
 
-      <div className="space-y-3 pt-3.5 border-t border-[#f8eee4]/10 shrink-0">
+      <div className="space-y-3 pt-3.5 border-t border-[#f8eee4]/14 shrink-0">
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
@@ -889,7 +896,7 @@ export default function App() {
               setMobileNavOpen(false);
               setPaletteOpen(true);
             }}
-            className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-[4px] border border-[#f8eee4]/10 bg-[#0c0907] text-[11px] text-[#b8a89b] hover:text-[#fdfaf6] hover:border-[#c87a32] cursor-pointer"
+            className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-[4px] border border-[#f8eee4]/14 bg-[#201914] text-[11px] text-[#d2c3b5] hover:text-[#fffaf3] hover:border-[#f09248] cursor-pointer transition-colors"
           >
             <Search size={12} />
             <span>Search</span>
@@ -900,7 +907,7 @@ export default function App() {
               setMobileNavOpen(false);
               setShortcutsOpen(true);
             }}
-            className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-[4px] border border-[#f8eee4]/10 bg-[#0c0907] text-[11px] text-[#b8a89b] hover:text-[#fdfaf6] hover:border-[#c87a32] cursor-pointer"
+            className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-[4px] border border-[#f8eee4]/14 bg-[#201914] text-[11px] text-[#d2c3b5] hover:text-[#fffaf3] hover:border-[#f09248] cursor-pointer transition-colors"
           >
             <Keyboard size={12} />
             <span>Shortcuts</span>
@@ -1032,7 +1039,7 @@ export default function App() {
           </button>
         </div>
 
-        <nav className="hidden lg:flex items-center gap-6 text-[12px] uppercase tracking-[0.08em] shrink-0" aria-label="Primary">
+        <nav className="hidden lg:flex items-center gap-6 text-[12px] font-medium uppercase tracking-[0.09em] shrink-0" aria-label="Primary">
           {mastheadLinks.map((link) => {
             const isActive = link.id === "copilot" ? copilotOpen : view === link.id;
             return (
@@ -1047,10 +1054,8 @@ export default function App() {
                   }
                 }}
                 aria-current={isActive && link.id !== "copilot" ? "page" : undefined}
-                className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer border-b ${
-                  isActive
-                    ? "text-[#e8863c] border-[#e8863c]"
-                    : "text-[#b8a89b] border-transparent hover:text-[#fdfaf6]"
+                className={`nav-link-studio whitespace-nowrap shrink-0 pb-1 cursor-pointer ${
+                  isActive ? "is-active" : ""
                 }`}
               >
                 {link.label}
@@ -1121,55 +1126,55 @@ export default function App() {
               {/* Left Column: Session Master, Subroutines & Ecosystem */}
               <div className="flex flex-col gap-5 min-w-0">
                 <section className="studio-surface p-5">
-                  <p className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] text-[#c87a32] mb-1.5">
+                  <p className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] term-glow-amber mb-1.5">
                     Session Master
                   </p>
-                  <h2 className="font-display text-[1.95rem] font-semibold leading-[1.08] text-[#fdfaf6]">
+                  <h2 className="font-display text-[1.95rem] font-semibold leading-[1.08] text-[#fffaf3] term-glow-cream">
                     {activeProject.title}
                   </h2>
-                  <p className="text-xs text-[#b8a89b] mt-1">
-                    {activeProject.catalog} · {activeProject.genre}
+                  <p className="text-xs text-[#d2c3b5] mt-1">
+                    <span className="term-glow-amber font-mono-tabular">{activeProject.catalog}</span> · {activeProject.genre}
                   </p>
 
-                  <dl className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-[#f8eee4]/10 font-mono-tabular">
+                  <dl className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-[#f8eee4]/14 font-mono-tabular">
                     <div>
-                      <dt className="text-[9.5px] uppercase text-[#9e8e80]">Tempo</dt>
-                      <dd className="text-sm font-semibold text-[#fdfaf6] mt-0.5">{bpm}</dd>
+                      <dt className="text-[9.5px] uppercase text-[#b09e8e]">Tempo</dt>
+                      <dd className="text-sm font-semibold text-[#fffaf3] term-glow-cream mt-0.5">{bpm}</dd>
                     </div>
                     <div>
-                      <dt className="text-[9.5px] uppercase text-[#9e8e80]">Key</dt>
-                      <dd className="text-sm font-semibold text-[#fdfaf6] mt-0.5 truncate">{activeProject.musicalKey.replace(" minor", " min").replace(" major", " maj")}</dd>
+                      <dt className="text-[9.5px] uppercase text-[#b09e8e]">Key</dt>
+                      <dd className="text-sm font-semibold text-[#fffaf3] mt-0.5 truncate">{activeProject.musicalKey.replace(" minor", " min").replace(" major", " maj")}</dd>
                     </div>
                     <div>
-                      <dt className="text-[9.5px] uppercase text-[#9e8e80]">Target</dt>
-                      <dd className="text-sm font-semibold text-[#e8863c] mt-0.5 truncate">{activeProject.goal}</dd>
+                      <dt className="text-[9.5px] uppercase text-[#b09e8e]">Target</dt>
+                      <dd className="text-sm font-semibold term-glow-amber mt-0.5 truncate">{activeProject.goal}</dd>
                     </div>
                   </dl>
 
-                  <div className="mt-4 pt-3 border-t border-[#f8eee4]/10 flex items-center justify-between gap-2">
-                    <span className="text-xs text-[#b8a89b]">Groove Index</span>
-                    <span className="font-mono-tabular text-xs font-semibold text-[#c9f34a]">
+                  <div className="mt-4 pt-3 border-t border-[#f8eee4]/14 flex items-center justify-between gap-2">
+                    <span className="text-xs text-[#d2c3b5]">Groove Index</span>
+                    <span className="font-mono-tabular text-xs font-semibold term-glow-signal">
                       {patternStats.grooveScore} / {patternStats.grooveScore >= 85 ? "LOCKED" : "OPEN"}
                     </span>
                   </div>
                 </section>
 
                 <section className="studio-surface p-5">
-                  <p className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] text-[#c87a32] mb-2">
+                  <p className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] term-glow-amber mb-2">
                     Production Subroutines
                   </p>
-                  <div className="divide-y divide-[#f8eee4]/10 text-[12.5px]">
+                  <div className="divide-y divide-[#f8eee4]/12 text-[12.5px]">
                     {subroutineLinks.map((item) => (
                       <button
                         key={item.id}
                         type="button"
                         onClick={() => setView(item.id)}
-                        className="w-full py-2 flex items-center justify-between gap-2 text-left text-[#fdfaf6] hover:text-[#e8863c] transition-colors cursor-pointer"
+                        className="w-full py-2 flex items-center justify-between gap-2 text-left text-[#fffaf3] hover:text-[#f6a45b] hover:drop-shadow-[0_0_8px_rgba(240,146,72,0.35)] transition-all cursor-pointer"
                       >
                         <span className="truncate">{item.label}</span>
                         <span
                           className={`font-mono-tabular text-[11px] shrink-0 ${
-                            item.accent ? "text-[#e8863c]" : "text-[#9e8e80]"
+                            item.accent ? "term-glow-amber" : "text-[#b09e8e]"
                           }`}
                         >
                           {item.meta}
@@ -1180,7 +1185,7 @@ export default function App() {
                 </section>
 
                 <section className="studio-surface p-5 space-y-3">
-                  <p className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] text-[#c87a32]">
+                  <p className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] term-glow-amber">
                     Lukulu Ecosystem
                   </p>
                   <div className="space-y-3">
@@ -1207,10 +1212,10 @@ export default function App() {
                         onClick={eco.onClick}
                         className="w-full text-left group cursor-pointer"
                       >
-                        <h3 className="font-sans text-[13px] font-semibold text-[#fdfaf6] group-hover:text-[#e8863c] transition-colors">
+                        <h3 className="font-sans text-[13px] font-semibold text-[#fffaf3] group-hover:text-[#f6a45b] group-hover:drop-shadow-[0_0_10px_rgba(240,146,72,0.45)] transition-all">
                           {eco.title}
                         </h3>
-                        <p className="text-[11.5px] text-[#b8a89b] leading-snug mt-0.5">{eco.desc}</p>
+                        <p className="text-[11.5px] text-[#d2c3b5] leading-snug mt-0.5">{eco.desc}</p>
                       </button>
                     ))}
                   </div>
@@ -1224,18 +1229,18 @@ export default function App() {
                     src={ASSETS.studioBanner}
                     alt="Lukulu Recordings heritage studio"
                     referrerPolicy="no-referrer"
-                    className="absolute inset-y-0 right-0 w-full md:w-[50%] h-full object-cover opacity-20 pointer-events-none"
+                    className="absolute inset-y-0 right-0 w-full md:w-[50%] h-full object-cover opacity-30 pointer-events-none"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#1e1813] via-[#1e1813]/92 to-[#17120e]/60 pointer-events-none" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#282019] via-[#282019]/88 to-[#2a211a]/45 pointer-events-none" />
                   <div className="relative z-10 space-y-3">
-                    <span className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] text-[#c87a32] block">
+                    <span className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] term-glow-amber block">
                       Production Mission
                     </span>
-                    <h1 className="font-display text-4xl sm:text-[2.95rem] font-semibold leading-[1.02] tracking-[-0.02em] text-[#fdfaf6]">
+                    <h1 className="font-display text-4xl sm:text-[2.95rem] font-semibold leading-[1.02] tracking-[-0.02em] text-[#fffaf3] term-glow-cream">
                       One clear next move.
                     </h1>
-                    <p className="text-[13px] text-[#b8a89b] leading-relaxed max-w-[580px]">
-                      Upload the source, choose the mission, get producer decisions grounded in Afro House, Afro-Tech & 3-Step craft, then back up and export the right versions.
+                    <p className="text-[13px] text-[#d2c3b5] leading-relaxed max-w-[580px]">
+                      Upload the source, choose the mission, get producer decisions grounded in <span className="term-glow-amber font-medium">Afro House</span>, <span className="term-glow-amber font-medium">Afro-Tech</span> &amp; <span className="term-glow-amber font-medium">3-Step</span> craft, then back up and export the right versions.
                     </p>
                     <div className="flex flex-wrap items-center gap-2.5 pt-1">
                       <button
@@ -1250,7 +1255,7 @@ export default function App() {
                         onClick={() => setCopilotOpen(true)}
                         className="btn-wood px-4 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                       >
-                        <Sparkles size={13} className="text-[#e8863c]" />
+                        <Sparkles size={13} className="text-[#f09248]" />
                         Ask Copilot
                       </button>
                       <button
@@ -1258,7 +1263,7 @@ export default function App() {
                         onClick={() => setView("integrations")}
                         className="btn-wood px-4 py-2 text-xs whitespace-nowrap shrink-0 cursor-pointer"
                       >
-                        Drive, Gmail & FL Cloud
+                        Drive, Gmail &amp; FL Cloud
                       </button>
                     </div>
                   </div>
@@ -1299,44 +1304,55 @@ export default function App() {
               <div className="flex flex-col gap-5 min-w-0">
                 <section className="studio-surface p-5 space-y-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] text-[#c87a32]">
-                      Stereo Motion & Phase
+                    <p className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] term-glow-amber">
+                      Stereo Motion &amp; Phase
                     </p>
                     <button
                       type="button"
                       onClick={() => setView("mastering")}
-                      className="text-[10.5px] font-mono-tabular text-[#b8a89b] hover:text-[#e8863c] cursor-pointer"
+                      className="text-[10.5px] font-mono-tabular text-[#d2c3b5] hover:text-[#f6a45b] hover:drop-shadow-[0_0_8px_rgba(240,146,72,0.45)] cursor-pointer transition-all"
                     >
                       Meters →
                     </button>
                   </div>
-                  <div className="h-[132px] border border-[#f8eee4]/10 rounded-[4px] bg-[#0c0907] flex items-center justify-center relative">
-                    <svg width="88" height="88" viewBox="0 0 100 100" aria-hidden="true">
-                      <circle cx="50" cy="50" r="44" fill="none" stroke="rgba(248,238,228,0.1)" strokeWidth="1" />
-                      <line x1="50" y1="6" x2="50" y2="94" stroke="rgba(248,238,228,0.1)" strokeWidth="1" />
-                      <line x1="6" y1="50" x2="94" y2="50" stroke="rgba(248,238,228,0.1)" strokeWidth="1" />
+                  <div className="h-[132px] studio-meter-well flex items-center justify-center relative">
+                    <svg width="96" height="96" viewBox="0 0 100 100" aria-hidden="true">
+                      <defs>
+                        <filter id="phaseGlow" x="-30%" y="-30%" width="160%" height="160%">
+                          <feGaussianBlur stdDeviation="2.2" result="blur" />
+                          <feMerge>
+                            <feMergeNode in="blur" />
+                            <feMergeNode in="SourceGraphic" />
+                          </feMerge>
+                        </filter>
+                      </defs>
+                      <circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,244,232,0.18)" strokeWidth="1" />
+                      <circle cx="50" cy="50" r="24" fill="none" stroke="rgba(201,243,74,0.18)" strokeDasharray="3 3" strokeWidth="1" />
+                      <line x1="50" y1="6" x2="50" y2="94" stroke="rgba(255,244,232,0.16)" strokeWidth="1" />
+                      <line x1="6" y1="50" x2="94" y2="50" stroke="rgba(255,244,232,0.16)" strokeWidth="1" />
                       <path
                         d="M30 42 Q 50 18 72 44 T 38 72"
                         fill="none"
-                        stroke="#c87a32"
-                        strokeWidth="1.6"
+                        stroke="#f09248"
+                        strokeWidth="2"
+                        filter="url(#phaseGlow)"
                       />
                     </svg>
-                    <span className="absolute bottom-2 right-2.5 font-mono-tabular text-[10px] text-[#c9f34a]">
+                    <span className="absolute bottom-2 right-2.5 font-mono-tabular text-[10px] font-semibold term-glow-signal">
                       {activeProject.phaseValue >= 0 ? "+" : ""}
                       {activeProject.phaseValue.toFixed(2)} PHASE
                     </span>
                   </div>
-                  <div className="flex items-center justify-between font-mono-tabular text-[11px] text-[#fdfaf6] pt-0.5">
-                    <span>HEADROOM: {activeProject.headroomDb.toFixed(1)} dB</span>
-                    <span>DYNAMICS: {activeProject.dynamicsLu.toFixed(1)} LU</span>
+                  <div className="flex items-center justify-between font-mono-tabular text-[11px] text-[#fffaf3] pt-0.5">
+                    <span>HEADROOM: <strong className="term-glow-amber">{activeProject.headroomDb.toFixed(1)} dB</strong></span>
+                    <span>DYNAMICS: <strong className="term-glow-signal">{activeProject.dynamicsLu.toFixed(1)} LU</strong></span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setView("studio")}
                     className="w-full btn-wood py-1.5 text-xs cursor-pointer"
                   >
-                    Open Live Meters & Piano Roll
+                    Open Live Meters &amp; Piano Roll
                   </button>
                 </section>
 

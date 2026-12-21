@@ -47,24 +47,36 @@ export function SpectrumAnalyzer() {
 
       ctx.clearRect(0, 0, width, height);
 
-      // Subtle dB grid lines
-      ctx.strokeStyle = "rgba(248, 238, 228, 0.08)";
+      // Clear dB reference grid lines + labels
+      const dbLabels = ["-6", "-18", "-30"];
       ctx.lineWidth = 1;
+      ctx.font = '500 9px "Geist Mono", monospace';
+      ctx.textAlign = "left";
+      ctx.textBaseline = "bottom";
       for (let i = 1; i < 4; i++) {
         const y = (height / 4) * i;
+        ctx.strokeStyle = i === 1 ? "rgba(240, 146, 72, 0.24)" : "rgba(255, 244, 232, 0.14)";
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(width, y);
         ctx.stroke();
+
+        ctx.fillStyle = i === 1 ? "#f6a45b" : "#b09e8e";
+        ctx.fillText(`${dbLabels[i - 1]} dB`, 4, y - 2);
       }
 
       const analyser = audioEngine.getAnalyser();
       if (!analyser) {
-        ctx.strokeStyle = "rgba(232, 134, 60, 0.45)";
+        ctx.save();
+        ctx.shadowColor = "rgba(240, 146, 72, 0.55)";
+        ctx.shadowBlur = 8;
+        ctx.strokeStyle = "rgba(240, 146, 72, 0.72)";
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(0, height - 6);
         ctx.lineTo(width, height - 6);
         ctx.stroke();
+        ctx.restore();
         rafId = window.requestAnimationFrame(draw);
         return;
       }
@@ -90,19 +102,25 @@ export function SpectrumAnalyzer() {
         peakCaps[i] = val >= peakCaps[i] ? val : peakCaps[i] * decay;
         if (peakCaps[i] < 0.005) peakCaps[i] = 0;
 
-        const barH = Math.max(2, val * (height - 14));
+        const barH = Math.max(3, val * (height - 14));
         const x = i * barWidth;
         const y = height - barH;
         const grad = ctx.createLinearGradient(0, y, 0, height);
-        grad.addColorStop(0, val > 0.72 ? "#c9f34a" : "#e8863c");
-        grad.addColorStop(1, "rgba(142, 43, 24, 0.32)");
+        grad.addColorStop(0, val > 0.68 ? "#c9f34a" : "#f6a45b");
+        grad.addColorStop(0.55, "#e8863c");
+        grad.addColorStop(1, "rgba(182, 74, 38, 0.58)");
         ctx.fillStyle = grad;
-        ctx.fillRect(x + 1, y, Math.max(1.5, barWidth - 3), barH);
+        ctx.fillRect(x + 1, y, Math.max(2, barWidth - 2.5), barH);
 
         if (peakCaps[i] > 0.02) {
-          const capY = height - Math.max(2, peakCaps[i] * (height - 14)) - 2;
-          ctx.fillStyle = peakCaps[i] > 0.72 ? "#c9f34a" : "#fdfaf6";
-          ctx.fillRect(x + 1, capY, Math.max(1.5, barWidth - 3), 2);
+          const capY = height - Math.max(3, peakCaps[i] * (height - 14)) - 2;
+          const capColor = peakCaps[i] > 0.68 ? "#c9f34a" : "#fffaf3";
+          ctx.save();
+          ctx.shadowColor = capColor;
+          ctx.shadowBlur = 7;
+          ctx.fillStyle = capColor;
+          ctx.fillRect(x + 1, capY, Math.max(2, barWidth - 2.5), 2.5);
+          ctx.restore();
         }
       }
 
@@ -120,22 +138,26 @@ export function SpectrumAnalyzer() {
     <section className="studio-surface p-5 flex flex-col gap-3 h-full">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Activity size={16} className="text-[#e8863c]" />
-          <h2 className="font-display text-lg font-semibold text-[#fdfaf6]">
+          <Activity size={16} className="text-[#f09248] drop-shadow-[0_0_6px_rgba(240,146,72,0.55)]" />
+          <h2 className="font-display text-lg font-semibold text-[#fffaf3]">
             Live FFT spectrum analyzer
           </h2>
         </div>
-        <span className={`text-[11px] font-mono-tabular ${hasSignal ? "text-[#c9f34a]" : "text-[#9e8e80]"}`}>
+        <span
+          className={`text-[11px] font-mono-tabular ${
+            hasSignal ? "term-glow-signal font-semibold" : "text-[#cbbba9]"
+          }`}
+        >
           {hasSignal ? "Receiving Web Audio signal" : "Idle — press Space or Play"}
         </span>
       </div>
 
-      <div className="flex-1 flex flex-col rounded-[4px] bg-[#0c0907] border border-[#fdfaf6]/8 p-2">
+      <div className="flex-1 flex flex-col studio-meter-well p-2.5">
         <canvas
           ref={canvasRef}
           className="w-full flex-1 min-h-[175px] block"
         />
-        <div className="flex justify-between text-[10px] font-mono-tabular text-[#9e8e80] px-1 pt-1.5">
+        <div className="flex justify-between text-[10px] font-mono-tabular text-[#cbbba9] px-1 pt-1.5">
           <span>30 Hz</span>
           <span>120 Hz</span>
           <span>450 Hz</span>

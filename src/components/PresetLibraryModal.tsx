@@ -135,7 +135,7 @@ export function PresetLibraryModal({
   // Save form state
   const [name, setName] = useState("");
   const [saveCat, setSaveCat] = useState<PresetItem["category"]>("Mix Chain");
-  const [targetPlugin, setTargetPlugin] = useState("FL Studio 2024 / Patcher");
+  const [targetPlugin, setTargetPlugin] = useState("FL Studio 2026 / Patcher");
   const [genre, setGenre] = useState(activeGenre || "Afro House");
   const [musicalKey, setMusicalKey] = useState(activeKey || "A minor");
   const [saveBpm, setSaveBpm] = useState(bpm);
