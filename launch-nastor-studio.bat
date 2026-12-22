@@ -21,7 +21,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "try { $r = Invoke-RestMe
 if not errorlevel 1 goto :open_app
 
 echo Starting Nastor AI Studio server...
-start "Nastor AI Studio Server" /min cmd /c "cd /d ""%~dp0"" && set NODE_ENV=production&& npm start"
+start "Nastor AI Studio Server" /min /D "%~dp0" cmd /c "set NODE_ENV=production&& npm start"
 
 :: Wait up to 30 seconds for the health endpoint before opening the browser.
 for /L %%I in (1,1,30) do (
