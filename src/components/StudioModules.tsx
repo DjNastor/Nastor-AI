@@ -38,11 +38,17 @@ import { ConfirmRequest } from "./IntegrationsView";
 import { PatcherLab } from "./PatcherLab";
 import { ASSETS } from "../data/studioData";
 import {
+  BridgeDetectResponse,
   BridgeHealthResponse,
   buildCalendarIcs,
+  DEFAULT_MACOS_FL_EXE,
+  DEFAULT_MACOS_FL_PATH,
   DEFAULT_SAMPLE_PATH,
   DEFAULT_WINDOWS_FL_EXE,
   DEFAULT_WINDOWS_FL_PATH,
+  detectClientPlatform,
+  detectFlInstallations,
+  DetectedFlInstallation,
   generateBridgeServerScript,
   generateStartBatchScript,
   generateStartupInstallerScript,
@@ -51,6 +57,8 @@ import {
   normalizeWindowsPathInput,
   pingLocalBridge,
   requestLaunchFlStudio,
+  STANDARD_MACOS_FL_INSTALLS,
+  STANDARD_WINDOWS_FL_INSTALLS,
   syncBridgeConfig,
   triggerTextDownload,
 } from "../lib/flBridgeKit";
@@ -1187,8 +1195,10 @@ export function CoverArtView({
  * 4. FL Studio Bridge & FL Cloud Workflow Plan
  * ============================================================================ */
 export function FLBridgeView({ onAskCopilot }: { onAskCopilot: (prompt: string) => void }) {
-  const DEFAULT_FL_PATH = DEFAULT_WINDOWS_FL_PATH;
-  const DEFAULT_FL_EXE = DEFAULT_WINDOWS_FL_EXE;
+  const clientPlatform = detectClientPlatform();
+  const isMacClient = clientPlatform === "macos";
+  const DEFAULT_FL_PATH = isMacClient ? DEFAULT_MACOS_FL_PATH : DEFAULT_WINDOWS_FL_PATH;
+  const DEFAULT_FL_EXE = isMacClient ? DEFAULT_MACOS_FL_EXE : DEFAULT_WINDOWS_FL_EXE;
 
   const [flFolderNote, setFlFolderNote] = useState(() => {
     try {
@@ -1226,6 +1236,12 @@ export function FLBridgeView({ onAskCopilot }: { onAskCopilot: (prompt: string) 
   const [savedNotice, setSavedNotice] = useState(false);
   const [copiedKey, setCopiedKey] = useState<"fl" | "sample" | null>(null);
   const [bridgeStatus, setBridgeStatus] = useState<BridgeHealthResponse | null>(null);
+  const [detectResult, setDetectResult] = useState<BridgeDetectResponse | null>(null);
+  const [detectingInstalls, setDetectingInstalls] = useState(false);
+  const [detectError, setDetectError] = useState<string | null>(null);
+  const [detectFilter, setDetectFilter] = useState<"all" | "windows" | "macos">(
+    isMacClient ? "macos" : "windows"
+  );
   const [checkingBridge, setCheckingBridge] = useState(false);
   const [bridgeMsg, setBridgeMsg] = useState<string | null>(null);
   const [scanSummary, setScanSummary] = useState<{
@@ -1242,32 +1258,6 @@ export function FLBridgeView({ onAskCopilot }: { onAskCopilot: (prompt: string) 
 
   const flPickerRef = useRef<HTMLInputElement | null>(null);
   const samplePickerRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    pingLocalBridge().then(async (res) => {
-      if (!active || !res) return;
-      setBridgeStatus(res);
-      const cleanFolder = normalizeWindowsPathInput(flFolderNote) || DEFAULT_FL_PATH;
-      const cleanExe = normalizeWindowsPathInput(flExePath) || DEFAULT_FL_EXE;
-      const cleanSample = normalizeWindowsPathInput(sampleFolderNote) || DEFAULT_SAMPLE_PATH;
-      if (res.version === "1.2.0" && res.flExe !== cleanExe) {
-        const synced = await syncBridgeConfig({
-          flPath: cleanFolder,
-          flExe: cleanExe,
-          samplePath: cleanSample,
-        });
-        if (active && synced) setBridgeStatus(synced);
-      } else if (!res.flExeExists && res.version !== "1.2.0") {
-        setBridgeMsg(
-          `Your running bridge (v${res.version}) is still pointing to ${res.flExe}. Run the updated Easy Windows Installer (.bat) below once to link ${cleanExe}.`
-        );
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const persistNormalizedPaths = async (nextFolder: string, nextExe: string, nextSample: string) => {
     const cleanFolder = normalizeWindowsPathInput(nextFolder) || DEFAULT_FL_PATH;
@@ -1296,6 +1286,109 @@ export function FLBridgeView({ onAskCopilot }: { onAskCopilot: (prompt: string) 
     setTimeout(() => setSavedNotice(false), 1800);
   };
 
+  const applyDetectedInstall = async (install: DetectedFlInstallation) => {
+    await persistNormalizedPaths(install.installDir, install.executablePath, sampleFolderNote);
+    setBridgeMsg(`Linked ${install.label}: ${install.executablePath}`);
+  };
+
+  const runAutoDetect = async (options?: {
+    preferredExe?: string;
+    silentIfOffline?: boolean;
+    autoLinkIfMissing?: boolean;
+  }) => {
+    const cleanFolder = normalizeWindowsPathInput(flFolderNote) || DEFAULT_FL_PATH;
+    const cleanExe = normalizeWindowsPathInput(options?.preferredExe ?? flExePath) || DEFAULT_FL_EXE;
+    const cleanSample = normalizeWindowsPathInput(sampleFolderNote) || DEFAULT_SAMPLE_PATH;
+
+    setDetectingInstalls(true);
+    setDetectError(null);
+    const health = await pingLocalBridge();
+    setBridgeStatus(health);
+
+    if (!health) {
+      setDetectResult(null);
+      setDetectingInstalls(false);
+      if (!options?.silentIfOffline) {
+        setDetectError(
+          "Local bridge not detected on 127.0.0.1:47200. Install or start the companion bridge to scan standard Windows and macOS directories."
+        );
+      }
+      return;
+    }
+
+    const detected = await detectFlInstallations(cleanExe);
+    setDetectingInstalls(false);
+
+    if (!detected) {
+      setDetectResult(null);
+      setDetectError(
+        `Your running bridge (v${health.version}) does not support /detect-fl yet. Run the updated Easy Installer once to enable Windows & macOS directory auto-detection.`
+      );
+      if (!health.flExeExists) {
+        setBridgeMsg(
+          `Your running bridge (v${health.version}) points to a missing path (${health.flExe}). Run the updated Easy Installer once to link ${cleanExe}.`
+        );
+      }
+      return;
+    }
+
+    setDetectResult(detected);
+    if (detected.platform === "darwin") setDetectFilter("macos");
+    else if (detected.platform === "windows") setDetectFilter("windows");
+
+    const configuredEntry = detected.installations.find(
+      (i) => i.executablePath.toLowerCase() === cleanExe.toLowerCase()
+    );
+    const configuredExists = Boolean(configuredEntry?.exists);
+
+    if (detected.recommended && (!configuredExists || options?.autoLinkIfMissing)) {
+      if (!configuredExists) {
+        setFlFolderNote(detected.recommended.installDir);
+        setFlExePath(detected.recommended.executablePath);
+        try {
+          localStorage.setItem("nastor_fl_folder_note", detected.recommended.installDir);
+          localStorage.setItem("nastor_fl_exe_note", detected.recommended.executablePath);
+        } catch {
+          // ignore
+        }
+        const synced = await syncBridgeConfig({
+          flPath: detected.recommended.installDir,
+          flExe: detected.recommended.executablePath,
+          samplePath: cleanSample,
+        });
+        if (synced) setBridgeStatus(synced);
+        setBridgeMsg(
+          `Auto-detected and linked ${detected.recommended.label} at ${detected.recommended.executablePath}.`
+        );
+      } else {
+        setBridgeMsg(
+          `Auto-detection complete: verified ${detected.detectedCount} FL Studio install${detected.detectedCount === 1 ? "" : "s"} (${detected.recommended.label} ready).`
+        );
+      }
+    } else if (detected.detectedCount > 0 && detected.recommended) {
+      if (health.flExe !== cleanExe && configuredExists) {
+        const synced = await syncBridgeConfig({
+          flPath: cleanFolder,
+          flExe: cleanExe,
+          samplePath: cleanSample,
+        });
+        if (synced) setBridgeStatus(synced);
+      }
+      setBridgeMsg(
+        `Auto-detection verified ${detected.detectedCount} FL Studio install${detected.detectedCount === 1 ? "" : "s"} on ${detected.platform === "darwin" ? "macOS" : "Windows"}.`
+      );
+    } else {
+      setBridgeMsg(
+        `Checked ${detected.checkedCount} standard ${detected.platform === "darwin" ? "macOS" : "Windows"} directories — no FL Studio executable found automatically. Enter a custom path below.`
+      );
+    }
+  };
+
+  useEffect(() => {
+    void runAutoDetect({ silentIfOffline: true, autoLinkIfMissing: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const savePaths = () => {
     void persistNormalizedPaths(flFolderNote, flExePath, sampleFolderNote);
   };
@@ -1303,16 +1396,8 @@ export function FLBridgeView({ onAskCopilot }: { onAskCopilot: (prompt: string) 
   const handleTestBridge = async () => {
     setCheckingBridge(true);
     setBridgeMsg(null);
-    const res = await pingLocalBridge();
-    setBridgeStatus(res);
+    await runAutoDetect({ silentIfOffline: false, autoLinkIfMissing: true });
     setCheckingBridge(false);
-    if (res) {
-      setBridgeMsg(`Connected to ${res.app} v${res.version} on 127.0.0.1:47200.`);
-    } else {
-      setBridgeMsg(
-        "Local bridge not detected on 127.0.0.1:47200. Download the Easy Windows Installer (.bat) below and run it once on your PC."
-      );
-    }
   };
 
   const handleLaunchFl = async () => {
@@ -1377,29 +1462,38 @@ export function FLBridgeView({ onAskCopilot }: { onAskCopilot: (prompt: string) 
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#fdfaf6]/15 pb-4">
         <div>
-          <p className="text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#e8863c] mb-1">
-            Permanent Windows Companion Setup · Non-destructive
+          <p className="text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#f09248] term-glow-amber mb-1">
+            Windows &amp; macOS Companion Setup · Non-destructive
           </p>
-          <h1 className="font-display text-3xl font-extrabold uppercase text-[#fdfaf6] tracking-tight">
-            FL Studio Bridge & local folders
+          <h1 className="font-display text-3xl font-extrabold uppercase text-[#fffaf3] term-glow-cream tracking-tight">
+            FL Studio Bridge &amp; local folders
           </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={() => void runAutoDetect({ silentIfOffline: false, autoLinkIfMissing: true })}
+            disabled={detectingInstalls}
+            className="px-3.5 py-2 bg-[#201914] border border-[#fdfaf6]/20 text-[10px] font-mono-tabular uppercase tracking-wider text-[#fffaf3] hover:border-[#c9f34a] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-55"
+          >
+            <RefreshCw size={13} className={detectingInstalls ? "animate-spin text-[#c9f34a]" : "text-[#c9f34a]"} />
+            {detectingInstalls ? "Scanning..." : "Auto-Detect Installs"}
+          </button>
+          <button
+            type="button"
             onClick={handleTestBridge}
             disabled={checkingBridge}
-            className="px-3.5 py-2 bg-[#15110d] border border-[#fdfaf6]/25 text-[10px] font-mono-tabular uppercase tracking-wider text-[#fdfaf6] hover:border-[#e8863c] inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 bg-[#201914] border border-[#fdfaf6]/25 text-[10px] font-mono-tabular uppercase tracking-wider text-[#fffaf3] hover:border-[#f09248] inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Power size={13} className={bridgeStatus ? "text-[#c9f34a]" : "text-[#e8863c]"} />
+            <Power size={13} className={bridgeStatus ? "text-[#c9f34a]" : "text-[#f09248]"} />
             {checkingBridge ? "Checking..." : "Test Local Bridge"}
           </button>
           <button
             type="button"
             onClick={handleLaunchFl}
             disabled={!bridgeStatus}
-            className="px-4 py-2 bg-[#e8863c] text-[#15110d] hover:bg-[#f0954e] text-[10px] font-mono-tabular uppercase font-bold tracking-wider inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
+            className="px-4 py-2 bg-[#f09248] text-[#15110d] hover:bg-[#f6a45b] text-[10px] font-mono-tabular uppercase font-bold tracking-wider inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
           >
             <Rocket size={13} />
             Launch FL Studio
@@ -1412,30 +1506,171 @@ export function FLBridgeView({ onAskCopilot }: { onAskCopilot: (prompt: string) 
         className={`p-5 border space-y-2 ${
           bridgeStatus
             ? "bg-[#c9f34a]/10 border-[#c9f34a]/50"
-            : "studio-surface-warm border-[#e8863c]/45"
+            : "studio-surface-warm border-[#f09248]/45"
         }`}
       >
         <div className="flex items-start gap-3">
           <Cable
             size={18}
-            className={bridgeStatus ? "text-[#c9f34a] shrink-0 mt-0.5" : "text-[#e8863c] shrink-0 mt-0.5"}
+            className={bridgeStatus ? "text-[#c9f34a] shrink-0 mt-0.5" : "text-[#f09248] shrink-0 mt-0.5"}
           />
           <div className="space-y-1">
-            <h2 className="font-display text-base font-bold uppercase text-[#fdfaf6]">
+            <h2 className="font-display text-base font-bold uppercase text-[#fffaf3]">
               {bridgeStatus
-                ? "Local Bridge Connected (127.0.0.1:47200)"
-                : "Local Bridge Not Detected — Install Companion Kit Once on Your PC"}
+                ? `Local Bridge Connected (127.0.0.1:47200 · v${bridgeStatus.version})`
+                : "Local Bridge Not Detected — Install Companion Kit Once on Your Computer"}
             </h2>
             <p className="text-xs text-[#d2c3b5] leading-relaxed">
               {bridgeMsg ||
-                "A web browser cannot launch FL64.exe or watch your FL Studio and sample folders directly without the local Windows bridge. Download the Easy Windows Installer below once so it launches C:\\Program Files\\Image-Line\\FL Studio 2026\\FL64.exe automatically."}
+                "A web browser cannot directly inspect C:\\Program Files or /Applications or launch FL Studio without the local companion bridge. Once installed, opening this screen automatically checks standard Windows and macOS FL Studio directories and links the newest valid install."}
             </p>
             {bridgeStatus && (
               <p className="text-[11px] font-mono-tabular text-[#c9f34a] term-glow-signal">
-                FL Executable: {bridgeStatus.flExeExists ? "Found" : "Missing"} ({bridgeStatus.flExe}) · Samples: {bridgeStatus.sampleExists ? "Found" : "Missing"}
+                FL Executable: {bridgeStatus.flExeExists ? "Found" : "Missing"} ({bridgeStatus.flExe})
+                {typeof bridgeStatus.detectedFlCount === "number"
+                  ? ` · ${bridgeStatus.detectedFlCount} install${bridgeStatus.detectedFlCount === 1 ? "" : "s"} detected`
+                  : ""}
+                {" · "}Samples: {bridgeStatus.sampleExists ? "Found" : "Missing"}
               </p>
             )}
           </div>
+        </div>
+      </section>
+
+      {/* Auto-Detection Matrix: Standard Windows & macOS Directories */}
+      <section className="studio-surface p-5 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#fdfaf6]/10 pb-3">
+          <div className="space-y-0.5">
+            <p className="text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#c9f34a] term-glow-signal">
+              Auto-Detection Check · Windows &amp; macOS
+            </p>
+            <h2 className="font-display text-lg font-bold uppercase text-[#fffaf3]">
+              Standard FL Studio Installation Directories
+            </h2>
+            <p className="text-xs text-[#b09e8e]">
+              {detectResult
+                ? `Checked ${detectResult.checkedCount} locations via local bridge on ${detectResult.platform === "darwin" ? "macOS" : detectResult.platform === "win32" ? "Windows" : detectResult.platform} · ${detectResult.detectedCount} found on disk.`
+                : "Automatic check ran on launch. Start the local bridge (v1.3.0+) to verify these Windows and macOS paths directly on your disk."}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1 p-0.5 rounded-[4px] bg-[#201914] border border-[#fdfaf6]/14">
+              {(["windows", "macos", "all"] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setDetectFilter(tab)}
+                  className={`px-2.5 py-1 rounded-[3px] text-[10px] font-mono-tabular uppercase cursor-pointer ${
+                    detectFilter === tab
+                      ? "bg-[#342920] text-[#f09248] term-glow-amber"
+                      : "text-[#b09e8e] hover:text-[#fffaf3]"
+                  }`}
+                >
+                  {tab === "windows" ? "Windows" : tab === "macos" ? "macOS" : "All"}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => void runAutoDetect({ silentIfOffline: false, autoLinkIfMissing: false })}
+              disabled={detectingInstalls}
+              className="px-3 py-1.5 bg-[#201914] border border-[#fdfaf6]/20 hover:border-[#c9f34a] text-[10px] font-mono-tabular uppercase text-[#fffaf3] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-55"
+            >
+              <RefreshCw size={11} className={detectingInstalls ? "animate-spin text-[#c9f34a]" : "text-[#c9f34a]"} />
+              Re-scan
+            </button>
+          </div>
+        </div>
+
+        {detectError && (
+          <div className="flex items-start gap-2 rounded-[4px] bg-[#201914] border border-[#f09248]/40 px-3.5 py-2.5 text-xs text-[#f09248]">
+            <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+            <span>{detectError}</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          {(detectResult
+            ? detectResult.installations
+            : [
+                ...STANDARD_WINDOWS_FL_INSTALLS.map((c) => ({
+                  ...c,
+                  exists: false,
+                  source: "standard" as const,
+                })),
+                ...STANDARD_MACOS_FL_INSTALLS.map((c) => ({
+                  ...c,
+                  exists: false,
+                  source: "standard" as const,
+                })),
+              ]
+          )
+            .filter((item) => detectFilter === "all" || item.platform === detectFilter)
+            .map((item) => {
+              const isLinked = item.executablePath.toLowerCase() === flExePath.trim().toLowerCase();
+              const isLiveCheck = Boolean(detectResult);
+              return (
+                <div
+                  key={`${item.platform}-${item.executablePath}`}
+                  className={`rounded-[4px] border px-3.5 py-2.5 flex items-center justify-between gap-3 ${
+                    isLiveCheck && item.exists
+                      ? "bg-[#c9f34a]/8 border-[#c9f34a]/45"
+                      : isLinked
+                      ? "bg-[#342920] border-[#f09248]/45"
+                      : "bg-[#201914] border-[#fdfaf6]/12"
+                  }`}
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-semibold text-[#fffaf3] truncate">
+                        {item.label}
+                      </span>
+                      <span className="text-[9px] font-mono-tabular uppercase tracking-wider text-[#b09e8e]">
+                        {item.platform === "macos" ? "macOS" : "Windows"}
+                        {item.source === "discovered" ? " · Found" : ""}
+                      </span>
+                    </div>
+                    <p className="text-[11px] font-mono-tabular text-[#d2c3b5] truncate" title={item.executablePath}>
+                      {item.executablePath}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {isLiveCheck ? (
+                      <span
+                        className={`text-[10px] font-mono-tabular uppercase font-semibold ${
+                          item.exists ? "text-[#c9f34a] term-glow-signal" : "text-[#9e8e80]"
+                        }`}
+                      >
+                        {item.exists ? "Detected" : "Not found"}
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-mono-tabular uppercase text-[#b09e8e]">
+                        Standard
+                      </span>
+                    )}
+                    {isLinked ? (
+                      <span className="text-[10px] font-mono-tabular uppercase text-[#f09248] term-glow-amber inline-flex items-center gap-1">
+                        <Check size={11} />
+                        Linked
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void applyDetectedInstall(item)}
+                        className={`px-2 py-1 rounded-[3px] border text-[10px] font-mono-tabular uppercase cursor-pointer whitespace-nowrap ${
+                          isLiveCheck && item.exists
+                            ? "border-[#c9f34a]/55 text-[#c9f34a] hover:bg-[#c9f34a] hover:text-[#15110d]"
+                            : "border-[#fdfaf6]/20 text-[#d2c3b5] hover:border-[#f09248] hover:text-[#fffaf3]"
+                        }`}
+                      >
+                        Use path
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
         </div>
       </section>
 

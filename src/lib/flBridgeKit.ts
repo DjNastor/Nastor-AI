@@ -4,19 +4,130 @@ export const BRIDGE_PORT = 47200;
 export const BRIDGE_BASE_URL = `http://127.0.0.1:${BRIDGE_PORT}`;
 export const DEFAULT_WINDOWS_FL_PATH = "C:\\Program Files\\Image-Line\\FL Studio 2026";
 export const DEFAULT_WINDOWS_FL_EXE = "C:\\Program Files\\Image-Line\\FL Studio 2026\\FL64.exe";
+export const DEFAULT_MACOS_FL_PATH = "/Applications/FL Studio 2026.app";
+export const DEFAULT_MACOS_FL_EXE = "/Applications/FL Studio 2026.app/Contents/MacOS/OsxFL";
 export const DEFAULT_SAMPLE_PATH = "G:\\AFRO HOUSE SAMPLE PACK";
+
+export interface StandardFlCandidate {
+  platform: "windows" | "macos";
+  label: string;
+  installDir: string;
+  executablePath: string;
+}
+
+export const STANDARD_WINDOWS_FL_INSTALLS: StandardFlCandidate[] = [
+  {
+    platform: "windows",
+    label: "FL Studio 2026 (64-bit)",
+    installDir: "C:\\Program Files\\Image-Line\\FL Studio 2026",
+    executablePath: "C:\\Program Files\\Image-Line\\FL Studio 2026\\FL64.exe",
+  },
+  {
+    platform: "windows",
+    label: "FL Studio 2025 (64-bit)",
+    installDir: "C:\\Program Files\\Image-Line\\FL Studio 2025",
+    executablePath: "C:\\Program Files\\Image-Line\\FL Studio 2025\\FL64.exe",
+  },
+  {
+    platform: "windows",
+    label: "FL Studio 2024 (64-bit)",
+    installDir: "C:\\Program Files\\Image-Line\\FL Studio 2024",
+    executablePath: "C:\\Program Files\\Image-Line\\FL Studio 2024\\FL64.exe",
+  },
+  {
+    platform: "windows",
+    label: "FL Studio 21 (64-bit)",
+    installDir: "C:\\Program Files\\Image-Line\\FL Studio 21",
+    executablePath: "C:\\Program Files\\Image-Line\\FL Studio 21\\FL64.exe",
+  },
+  {
+    platform: "windows",
+    label: "FL Studio 20 (64-bit)",
+    installDir: "C:\\Program Files\\Image-Line\\FL Studio 20",
+    executablePath: "C:\\Program Files\\Image-Line\\FL Studio 20\\FL64.exe",
+  },
+  {
+    platform: "windows",
+    label: "FL Studio (Program Files x86)",
+    installDir: "C:\\Program Files (x86)\\Image-Line\\FL Studio 2024",
+    executablePath: "C:\\Program Files (x86)\\Image-Line\\FL Studio 2024\\FL64.exe",
+  },
+  {
+    platform: "windows",
+    label: "FL Studio (D:\\ Drive)",
+    installDir: "D:\\Image-Line\\FL Studio",
+    executablePath: "D:\\Image-Line\\FL Studio\\FL64.exe",
+  },
+];
+
+export const STANDARD_MACOS_FL_INSTALLS: StandardFlCandidate[] = [
+  {
+    platform: "macos",
+    label: "FL Studio 2026 (macOS)",
+    installDir: "/Applications/FL Studio 2026.app",
+    executablePath: "/Applications/FL Studio 2026.app/Contents/MacOS/OsxFL",
+  },
+  {
+    platform: "macos",
+    label: "FL Studio 2025 (macOS)",
+    installDir: "/Applications/FL Studio 2025.app",
+    executablePath: "/Applications/FL Studio 2025.app/Contents/MacOS/OsxFL",
+  },
+  {
+    platform: "macos",
+    label: "FL Studio 2024 (macOS)",
+    installDir: "/Applications/FL Studio 2024.app",
+    executablePath: "/Applications/FL Studio 2024.app/Contents/MacOS/OsxFL",
+  },
+  {
+    platform: "macos",
+    label: "FL Studio 21 (macOS)",
+    installDir: "/Applications/FL Studio 21.app",
+    executablePath: "/Applications/FL Studio 21.app/Contents/MacOS/OsxFL",
+  },
+  {
+    platform: "macos",
+    label: "FL Studio 20 (macOS)",
+    installDir: "/Applications/FL Studio 20.app",
+    executablePath: "/Applications/FL Studio 20.app/Contents/MacOS/OsxFL",
+  },
+];
+
+export function detectClientPlatform(): "windows" | "macos" | "other" {
+  if (typeof navigator === "undefined") return "other";
+  const ua = `${navigator.userAgent} ${navigator.platform || ""}`.toLowerCase();
+  if (ua.includes("win")) return "windows";
+  if (ua.includes("mac")) return "macos";
+  return "other";
+}
 
 export function normalizeWindowsPathInput(value: string): string {
   return value.trim().replace(/^"+|"+$/g, "");
+}
+
+export interface DetectedFlInstallation extends StandardFlCandidate {
+  exists: boolean;
+  source: "preferred" | "standard" | "discovered";
+}
+
+export interface BridgeDetectResponse {
+  ok: boolean;
+  platform: string;
+  checkedCount: number;
+  detectedCount: number;
+  recommended: DetectedFlInstallation | null;
+  installations: DetectedFlInstallation[];
 }
 
 export interface BridgeHealthResponse {
   ok: boolean;
   app: string;
   version: string;
+  platform?: string;
   flPath: string;
   flExe: string;
   flExeExists: boolean;
+  detectedFlCount?: number;
   samplePath: string;
   sampleExists: boolean;
   startedAt: string;
@@ -88,6 +199,28 @@ export async function syncBridgeConfig(paths: {
   }
 }
 
+export async function detectFlInstallations(
+  preferredExe?: string
+): Promise<BridgeDetectResponse | null> {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 2400);
+  try {
+    const cleanExe = preferredExe ? normalizeWindowsPathInput(preferredExe) : "";
+    const qs = cleanExe ? `?preferred=${encodeURIComponent(cleanExe)}` : "";
+    const res = await fetch(`${BRIDGE_BASE_URL}/detect-fl${qs}`, {
+      method: "GET",
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as BridgeDetectResponse;
+    return data?.ok && Array.isArray(data.installations) ? data : null;
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(timeout);
+  }
+}
+
 export function triggerTextDownload(filename: string, content: string, mime = "text/plain;charset=utf-8") {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
@@ -110,13 +243,16 @@ export function generateBridgeServerScript(
   const safeFlExe = JSON.stringify(normalizeWindowsPathInput(flExe));
   const safeSamplePath = JSON.stringify(normalizeWindowsPathInput(samplePath));
   const safeAppOrigin = JSON.stringify(appOrigin || "https://nastor-ai-studio.vercel.app");
+  const safeStdWin = JSON.stringify(STANDARD_WINDOWS_FL_INSTALLS);
+  const safeStdMac = JSON.stringify(STANDARD_MACOS_FL_INSTALLS);
 
-  return `// Nastor AI Studio — Local Windows FL Studio Bridge (read-only + safe launch)
+  return `// Nastor AI Studio — Local Windows & macOS FL Studio Bridge (read-only + safe launch)
 // Runs locally on http://127.0.0.1:${BRIDGE_PORT}
 // Requires Node.js 18+ (https://nodejs.org) — zero external dependencies.
 
 import http from "node:http";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
@@ -125,6 +261,8 @@ const PORT = ${BRIDGE_PORT};
 const CONFIG_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "nastor-bridge-config.json");
 const APP_ORIGIN = ${safeAppOrigin};
 const STARTED_AT = new Date().toISOString();
+const STANDARD_WINDOWS_FL_INSTALLS = ${safeStdWin};
+const STANDARD_MACOS_FL_INSTALLS = ${safeStdMac};
 
 let FL_PATH = ${safeFlPath};
 let FL_EXE = ${safeFlExe};
@@ -139,6 +277,143 @@ function isAllowedFlBinary(p) {
   return base === "fl64.exe" || base === "fl.exe" || base === "osxfl";
 }
 
+function deriveInstallDirFromExe(exePath) {
+  const clean = stripQuotes(exePath);
+  if (!clean) return "";
+  const lower = clean.toLowerCase();
+  if (lower.endsWith(".app/contents/macos/osxfl")) {
+    return clean.slice(0, clean.length - "/Contents/MacOS/OsxFL".length);
+  }
+  return path.dirname(clean);
+}
+
+function versionRank(labelOrPath) {
+  const match = String(labelOrPath).match(/(20\\d{2}|2[0-9]|1[0-9])/);
+  return match ? Number(match[1]) : 0;
+}
+
+function discoverFlInstallations(preferred) {
+  const currentPlatform = process.platform;
+  const seen = new Set();
+  const entries = [];
+
+  const addCandidate = (candidate) => {
+    const cleanExe = stripQuotes(candidate.executablePath);
+    if (!cleanExe || !isAllowedFlBinary(cleanExe)) return;
+    const key = cleanExe.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    let exists = false;
+    try {
+      exists = fs.existsSync(cleanExe);
+    } catch {}
+    entries.push({
+      platform: candidate.platform,
+      label: candidate.label,
+      installDir: candidate.installDir || deriveInstallDirFromExe(cleanExe),
+      executablePath: cleanExe,
+      exists,
+      source: candidate.source || "standard",
+    });
+  };
+
+  const cleanPref = stripQuotes(preferred);
+  if (cleanPref && isAllowedFlBinary(cleanPref)) {
+    addCandidate({
+      platform: cleanPref.includes("/") ? "macos" : "windows",
+      label: "Configured FL Studio Path",
+      installDir: deriveInstallDirFromExe(cleanPref),
+      executablePath: cleanPref,
+      source: "preferred",
+    });
+  }
+
+  if (currentPlatform === "win32") {
+    const scanRoots = [
+      path.join(process.env.ProgramFiles || "C:\\\\Program Files", "Image-Line"),
+      path.join(process.env["ProgramFiles(x86)"] || "C:\\\\Program Files (x86)", "Image-Line"),
+      "C:\\\\Image-Line",
+      "D:\\\\Image-Line",
+      "E:\\\\Image-Line",
+    ];
+    for (const root of scanRoots) {
+      try {
+        if (!fs.existsSync(root)) continue;
+        const dirs = fs.readdirSync(root, { withFileTypes: true });
+        for (const dir of dirs) {
+          if (!dir.isDirectory() || !/^fl\\s*studio/i.test(dir.name)) continue;
+          const installDir = path.join(root, dir.name);
+          for (const binName of ["FL64.exe", "FL.exe"]) {
+            const candidateExe = path.join(installDir, binName);
+            if (fs.existsSync(candidateExe)) {
+              addCandidate({
+                platform: "windows",
+                label: dir.name + (binName === "FL64.exe" ? " (64-bit)" : " (32-bit)"),
+                installDir,
+                executablePath: candidateExe,
+                source: "discovered",
+              });
+            }
+          }
+        }
+      } catch {}
+    }
+    for (const std of STANDARD_WINDOWS_FL_INSTALLS) {
+      addCandidate({ ...std, source: "standard" });
+    }
+  } else if (currentPlatform === "darwin") {
+    const appRoots = ["/Applications", path.join(os.homedir(), "Applications")];
+    for (const root of appRoots) {
+      try {
+        if (!fs.existsSync(root)) continue;
+        const items = fs.readdirSync(root, { withFileTypes: true });
+        for (const item of items) {
+          if (!/^fl\\s*studio.*\\.app$/i.test(item.name)) continue;
+          const appDir = path.join(root, item.name);
+          const candidateExe = path.join(appDir, "Contents", "MacOS", "OsxFL");
+          if (fs.existsSync(candidateExe)) {
+            addCandidate({
+              platform: "macos",
+              label: item.name.replace(/\\.app$/i, "") + " (macOS)",
+              installDir: appDir,
+              executablePath: candidateExe,
+              source: "discovered",
+            });
+          }
+        }
+      } catch {}
+    }
+    for (const std of STANDARD_MACOS_FL_INSTALLS) {
+      addCandidate({ ...std, source: "standard" });
+    }
+  } else {
+    for (const std of STANDARD_WINDOWS_FL_INSTALLS) {
+      addCandidate({ ...std, source: "standard" });
+    }
+    for (const std of STANDARD_MACOS_FL_INSTALLS) {
+      addCandidate({ ...std, source: "standard" });
+    }
+  }
+
+  entries.sort((a, b) => {
+    if (a.exists !== b.exists) return a.exists ? -1 : 1;
+    const rankDiff = versionRank(b.label) - versionRank(a.label);
+    if (rankDiff !== 0) return rankDiff;
+    if (a.source === "preferred" && b.source !== "preferred") return -1;
+    if (b.source === "preferred" && a.source !== "preferred") return 1;
+    return a.label.localeCompare(b.label);
+  });
+
+  const recommended = entries.find((e) => e.exists) || null;
+  return {
+    platform: currentPlatform,
+    checkedCount: entries.length,
+    detectedCount: entries.filter((e) => e.exists).length,
+    recommended,
+    installations: entries,
+  };
+}
+
 try {
   if (fs.existsSync(CONFIG_FILE)) {
     const saved = JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8"));
@@ -149,19 +424,17 @@ try {
 } catch {}
 
 function resolveFlExecutable(preferred) {
-  const candidates = [
-    stripQuotes(preferred),
-    FL_EXE,
-    "C:\\\\Program Files\\\\Image-Line\\\\FL Studio 2026\\\\FL64.exe",
-    "C:\\\\Program Files\\\\Image-Line\\\\FL Studio 2025\\\\FL64.exe",
-    "C:\\\\Program Files\\\\Image-Line\\\\FL Studio 2024\\\\FL64.exe",
-    "D:\\\\Image-Line\\\\FL Studio\\\\FL64.exe",
-  ].filter((c) => c && isAllowedFlBinary(c));
-
-  for (const candidate of candidates) {
-    if (fs.existsSync(candidate)) return candidate;
+  const cleanPref = stripQuotes(preferred);
+  if (cleanPref && isAllowedFlBinary(cleanPref) && fs.existsSync(cleanPref)) {
+    return cleanPref;
   }
-  return stripQuotes(preferred) || FL_EXE;
+  const cleanConfigured = stripQuotes(FL_EXE);
+  if (cleanConfigured && isAllowedFlBinary(cleanConfigured) && fs.existsSync(cleanConfigured)) {
+    return cleanConfigured;
+  }
+  const discovery = discoverFlInstallations(cleanPref || cleanConfigured);
+  if (discovery.recommended) return discovery.recommended.executablePath;
+  return cleanPref || cleanConfigured;
 }
 
 function readJsonBody(req) {
@@ -234,15 +507,21 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (req.url === "/health" && req.method === "GET") {
+  const reqUrl = new URL(req.url || "/", "http://127.0.0.1:" + PORT);
+  const pathname = reqUrl.pathname;
+
+  if (pathname === "/health" && req.method === "GET") {
+    const discovery = discoverFlInstallations(FL_EXE);
     const resolvedExe = resolveFlExecutable(FL_EXE);
     sendJson(res, 200, {
       ok: true,
       app: "Nastor FL Bridge",
-      version: "1.2.0",
+      version: "1.3.0",
+      platform: discovery.platform,
       flPath: FL_PATH,
       flExe: resolvedExe,
       flExeExists: fs.existsSync(resolvedExe),
+      detectedFlCount: discovery.detectedCount,
       samplePath: SAMPLE_PATH,
       sampleExists: fs.existsSync(SAMPLE_PATH),
       startedAt: STARTED_AT,
@@ -250,7 +529,17 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (req.url === "/config" && req.method === "POST") {
+  if (pathname === "/detect-fl" && req.method === "GET") {
+    const preferred = reqUrl.searchParams.get("preferred") || FL_EXE;
+    const discovery = discoverFlInstallations(preferred);
+    sendJson(res, 200, {
+      ok: true,
+      ...discovery,
+    });
+    return;
+  }
+
+  if (pathname === "/config" && req.method === "POST") {
     const body = await readJsonBody(req);
     if (typeof body.flPath === "string" && body.flPath.trim()) {
       FL_PATH = stripQuotes(body.flPath);
@@ -264,14 +553,17 @@ const server = http.createServer(async (req, res) => {
     try {
       fs.writeFileSync(CONFIG_FILE, JSON.stringify({ flPath: FL_PATH, flExe: FL_EXE, samplePath: SAMPLE_PATH }, null, 2));
     } catch {}
+    const discovery = discoverFlInstallations(FL_EXE);
     const resolvedExe = resolveFlExecutable(FL_EXE);
     sendJson(res, 200, {
       ok: true,
       app: "Nastor FL Bridge",
-      version: "1.2.0",
+      version: "1.3.0",
+      platform: discovery.platform,
       flPath: FL_PATH,
       flExe: resolvedExe,
       flExeExists: fs.existsSync(resolvedExe),
+      detectedFlCount: discovery.detectedCount,
       samplePath: SAMPLE_PATH,
       sampleExists: fs.existsSync(SAMPLE_PATH),
       startedAt: STARTED_AT,
@@ -279,14 +571,14 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (req.url === "/scan" && req.method === "GET") {
+  if (pathname === "/scan" && req.method === "GET") {
     const flStats = fs.existsSync(FL_PATH) ? countAudioAssets(FL_PATH) : null;
     const sampleStats = fs.existsSync(SAMPLE_PATH) ? countAudioAssets(SAMPLE_PATH) : null;
     sendJson(res, 200, { ok: true, flStats, sampleStats });
     return;
   }
 
-  if (req.url === "/launch-fl" && req.method === "POST") {
+  if (pathname === "/launch-fl" && req.method === "POST") {
     const body = await readJsonBody(req);
     const requestedExe = typeof body.flExe === "string" && isAllowedFlBinary(body.flExe) ? stripQuotes(body.flExe) : "";
     const targetExe = resolveFlExecutable(requestedExe || FL_EXE);
@@ -447,8 +739,8 @@ export function generateUnixEasyInstallerSh(options: {
   flExe?: string;
   samplePath?: string;
 }): string {
-  const flPath = options.flPath || "$HOME/Documents/Image-Line/FL Studio";
-  const flExe = options.flExe || "/Applications/FL Studio 2024.app/Contents/MacOS/OsxFL";
+  const flPath = options.flPath || DEFAULT_MACOS_FL_PATH;
+  const flExe = options.flExe || DEFAULT_MACOS_FL_EXE;
   const samplePath = options.samplePath || "$HOME/Music/AFRO HOUSE SAMPLE PACK";
   const appUrl = options.appUrl || "http://localhost:3000";
   const bridgeSource = generateBridgeServerScript(flPath, flExe, samplePath, appUrl);
@@ -468,6 +760,8 @@ if ! command -v node >/dev/null 2>&1; then
   echo "Install from https://nodejs.org or via Homebrew (brew install node)."
   exit 1
 fi
+
+pkill -f "nastor-bridge-server.mjs" >/dev/null 2>&1 || true
 
 cat <<'EOF_BRIDGE' > "$INSTALL_DIR/nastor-bridge-server.mjs"
 ${bridgeSource}
